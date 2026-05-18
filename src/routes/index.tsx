@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Square, Volume2 } from "lucide-react";
+import { Play, Pause, Square, Volume2, Save, Trash2, Eye, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Adjust voice, speed, and pitch — no signup, no data stored.",
+          "Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Highlighting, dyslexia mode, presets, and auto language detection.",
       },
     ],
   }),
@@ -30,6 +32,66 @@ export const Route = createFileRoute("/")({
 
 const SAMPLE =
   "Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.";
+
+const PRESETS_KEY = "voicereader.presets.v1";
+const SETTINGS_KEY = "voicereader.settings.v1";
+
+type Preset = {
+  id: string;
+  name: string;
+  rate: number;
+  pitch: number;
+  volume: number;
+  voiceURI: string;
+  dyslexia: boolean;
+  highlight: boolean;
+  autoLang: boolean;
+};
+
+// Tiny heuristic language detector for the most common scripts/words.
+// Returns a BCP-47 language tag prefix (e.g. "en", "es", "fr").
+function detectLang(text: string): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  // Script-based detection first
+  if (/[\u3040-\u30ff]/.test(t)) return "ja";
+  if (/[\uac00-\ud7af]/.test(t)) return "ko";
+  if (/[\u4e00-\u9fff]/.test(t)) return "zh";
+  if (/[\u0600-\u06ff]/.test(t)) return "ar";
+  if (/[\u0400-\u04ff]/.test(t)) return "ru";
+  if (/[\u0590-\u05ff]/.test(t)) return "he";
+  if (/[\u0900-\u097f]/.test(t)) return "hi";
+  if (/[\u0e00-\u0e7f]/.test(t)) return "th";
+
+  const sample = " " + t.toLowerCase().slice(0, 600) + " ";
+  const score: Record<string, number> = {};
+  const bump = (lang: string, words: string[]) => {
+    let s = 0;
+    for (const w of words) {
+      const re = new RegExp(`\\s${w}\\s`, "g");
+      const m = sample.match(re);
+      if (m) s += m.length;
+    }
+    score[lang] = s;
+  };
+  bump("en", ["the", "and", "is", "of", "to", "in", "that", "it", "you", "for"]);
+  bump("es", ["el", "la", "los", "las", "y", "de", "que", "es", "en", "un", "una", "por"]);
+  bump("fr", ["le", "la", "les", "et", "de", "que", "est", "un", "une", "pour", "dans"]);
+  bump("de", ["der", "die", "das", "und", "ist", "ein", "eine", "nicht", "mit", "von", "den"]);
+  bump("it", ["il", "la", "che", "di", "e", "un", "una", "per", "con", "non", "sono"]);
+  bump("pt", ["o", "a", "os", "as", "que", "de", "e", "um", "uma", "para", "com", "não"]);
+  bump("nl", ["de", "het", "een", "en", "is", "van", "dat", "niet", "met", "voor"]);
+
+  let best: string | null = null;
+  let bestScore = 1;
+  for (const [k, v] of Object.entries(score)) {
+    if (v > bestScore) {
+      bestScore = v;
+      best = k;
+    }
+  }
+  return best;
+}
 
 function Index() {
   const [text, setText] = useState(SAMPLE);
@@ -41,7 +103,43 @@ function Index() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [supported, setSupported] = useState(true);
+  const [highlight, setHighlight] = useState(true);
+  const [dyslexia, setDyslexia] = useState(false);
+  const [autoLang, setAutoLang] = useState(true);
+  const [detectedLang, setDetectedLang] = useState<string | null>(null);
+  const [highlightRange, setHighlightRange] = useState<{ start: number; end: number } | null>(null);
+  const [presets, setPresets] = useState<Preset[]>([]);
+  const [presetName, setPresetName] = useState("");
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // Load persisted presets + settings
+  useEffect(() => {
+    try {
+      const p = localStorage.getItem(PRESETS_KEY);
+      if (p) setPresets(JSON.parse(p));
+      const s = localStorage.getItem(SETTINGS_KEY);
+      if (s) {
+        const parsed = JSON.parse(s);
+        if (typeof parsed.rate === "number") setRate(parsed.rate);
+        if (typeof parsed.pitch === "number") setPitch(parsed.pitch);
+        if (typeof parsed.volume === "number") setVolume(parsed.volume);
+        if (typeof parsed.voiceURI === "string") setVoiceURI(parsed.voiceURI);
+        if (typeof parsed.dyslexia === "boolean") setDyslexia(parsed.dyslexia);
+        if (typeof parsed.highlight === "boolean") setHighlight(parsed.highlight);
+        if (typeof parsed.autoLang === "boolean") setAutoLang(parsed.autoLang);
+      }
+    } catch {}
+  }, []);
+
+  // Persist settings
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({ rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang }),
+      );
+    } catch {}
+  }, [rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -49,7 +147,6 @@ function Index() {
       setSupported(false);
       return;
     }
-
     const load = () => {
       const list = window.speechSynthesis.getVoices();
       setVoices(list);
@@ -67,6 +164,11 @@ function Index() {
     };
   }, []);
 
+  // Detect language as user types
+  useEffect(() => {
+    setDetectedLang(detectLang(text));
+  }, [text]);
+
   const grouped = useMemo(() => {
     const map = new Map<string, SpeechSynthesisVoice[]>();
     for (const v of voices) {
@@ -77,12 +179,27 @@ function Index() {
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [voices]);
 
+  const pickVoiceForLang = (lang: string): SpeechSynthesisVoice | undefined => {
+    const lc = lang.toLowerCase();
+    return (
+      voices.find((v) => v.lang.toLowerCase().startsWith(lc) && v.default) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(lc + "-")) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(lc))
+    );
+  };
+
   const speak = () => {
     if (!supported || !text.trim()) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const voice = voices.find((v) => v.voiceURI === voiceURI);
-    if (voice) u.voice = voice;
+
+    let chosen = voices.find((v) => v.voiceURI === voiceURI);
+    if (autoLang && detectedLang) {
+      const match = pickVoiceForLang(detectedLang);
+      if (match) chosen = match;
+    }
+    if (chosen) u.voice = chosen;
+
     u.rate = rate;
     u.pitch = pitch;
     u.volume = volume;
@@ -93,10 +210,25 @@ function Index() {
     u.onend = () => {
       setIsSpeaking(false);
       setIsPaused(false);
+      setHighlightRange(null);
     };
     u.onerror = () => {
       setIsSpeaking(false);
       setIsPaused(false);
+      setHighlightRange(null);
+    };
+    u.onboundary = (e: SpeechSynthesisEvent) => {
+      if (!highlight) return;
+      if (e.name && e.name !== "word") return;
+      const start = e.charIndex ?? 0;
+      // charLength is not always provided; infer to next whitespace
+      let end = start + ((e as unknown as { charLength?: number }).charLength ?? 0);
+      if (end <= start) {
+        const rest = text.slice(start);
+        const m = rest.match(/\S+/);
+        end = start + (m ? m[0].length : 0);
+      }
+      setHighlightRange({ start, end });
     };
     utterRef.current = u;
     window.speechSynthesis.speak(u);
@@ -117,12 +249,64 @@ function Index() {
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
     setIsPaused(false);
+    setHighlightRange(null);
+  };
+
+  // Presets
+  const savePreset = () => {
+    const name = presetName.trim() || `Preset ${presets.length + 1}`;
+    const p: Preset = {
+      id: crypto.randomUUID(),
+      name,
+      rate,
+      pitch,
+      volume,
+      voiceURI,
+      dyslexia,
+      highlight,
+      autoLang,
+    };
+    const next = [...presets, p];
+    setPresets(next);
+    setPresetName("");
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
+    } catch {}
+  };
+  const applyPreset = (id: string) => {
+    const p = presets.find((x) => x.id === id);
+    if (!p) return;
+    setRate(p.rate);
+    setPitch(p.pitch);
+    setVolume(p.volume);
+    setVoiceURI(p.voiceURI);
+    setDyslexia(p.dyslexia);
+    setHighlight(p.highlight);
+    setAutoLang(p.autoLang);
+  };
+  const deletePreset = (id: string) => {
+    const next = presets.filter((p) => p.id !== id);
+    setPresets(next);
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
+    } catch {}
+  };
+
+  const applyDyslexiaPreset = () => {
+    setDyslexia(true);
+    setRate(0.85);
+    setPitch(1);
+    setHighlight(true);
   };
 
   const charCount = text.length;
 
+  const dyslexiaTextClasses = dyslexia
+    ? "text-lg leading-loose tracking-wide [word-spacing:0.15em]"
+    : "text-base leading-relaxed";
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className={`min-h-screen bg-background ${dyslexia ? "[color-scheme:light]" : ""}`}>
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-2">
@@ -143,8 +327,8 @@ function Index() {
             Listen to any text, instantly
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
-            An accessible text-to-speech reader for people with dyslexia, visual
-            impairments, or anyone who learns better by ear.
+            An accessible text-to-speech reader with word highlighting, dyslexia mode,
+            saved presets, and automatic language matching.
           </p>
         </div>
 
@@ -155,17 +339,43 @@ function Index() {
           </Card>
         )}
 
-        <Card className="p-6">
-          <Label htmlFor="tts-text" className="text-sm font-medium">
-            Your text
-          </Label>
-          <Textarea
-            id="tts-text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Paste or type the text you want to hear..."
-            className="mt-2 min-h-48 resize-y text-base leading-relaxed"
-          />
+        <Card className={`p-6 ${dyslexia ? "bg-[hsl(40_60%_96%)]" : ""}`}>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="tts-text" className="text-sm font-medium">
+              Your text
+            </Label>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              {autoLang && detectedLang && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
+                  Detected: {detectedLang}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Live highlighted preview while speaking */}
+          {isSpeaking && highlight && highlightRange ? (
+            <div
+              aria-hidden
+              className={`mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-input bg-muted/30 px-3 py-2 font-sans ${dyslexiaTextClasses}`}
+            >
+              {text.slice(0, highlightRange.start)}
+              <mark className="rounded bg-primary px-0.5 text-primary-foreground">
+                {text.slice(highlightRange.start, highlightRange.end)}
+              </mark>
+              {text.slice(highlightRange.end)}
+            </div>
+          ) : (
+            <Textarea
+              id="tts-text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Paste or type the text you want to hear..."
+              className={`mt-2 min-h-48 resize-y ${dyslexiaTextClasses} ${
+                dyslexia ? "bg-[hsl(40_60%_98%)]" : ""
+              }`}
+            />
+          )}
           <div className="mt-1 text-right text-xs text-muted-foreground">
             {charCount.toLocaleString()} characters
           </div>
@@ -173,7 +383,7 @@ function Index() {
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             <div>
               <Label className="text-sm font-medium">Voice</Label>
-              <Select value={voiceURI} onValueChange={setVoiceURI}>
+              <Select value={voiceURI} onValueChange={setVoiceURI} disabled={autoLang}>
                 <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select a voice" />
                 </SelectTrigger>
@@ -192,6 +402,11 @@ function Index() {
                   ))}
                 </SelectContent>
               </Select>
+              {autoLang && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Auto language matching is on — voice picked from detected language.
+                </p>
+              )}
             </div>
 
             <SliderRow
@@ -220,6 +435,27 @@ function Index() {
               step={0.05}
               onChange={setVolume}
               format={(v) => `${Math.round(v * 100)}%`}
+            />
+          </div>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <ToggleRow
+              icon={<Eye className="h-4 w-4" />}
+              label="Word highlighting"
+              checked={highlight}
+              onChange={setHighlight}
+            />
+            <ToggleRow
+              icon={<Wand2 className="h-4 w-4" />}
+              label="Dyslexia mode"
+              checked={dyslexia}
+              onChange={setDyslexia}
+            />
+            <ToggleRow
+              icon={<Volume2 className="h-4 w-4" />}
+              label="Auto language match"
+              checked={autoLang}
+              onChange={setAutoLang}
             />
           </div>
 
@@ -268,18 +504,80 @@ function Index() {
           </div>
         </Card>
 
+        {/* Presets */}
+        <Card className="mt-6 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-semibold">Reading presets</h2>
+              <p className="text-xs text-muted-foreground">
+                Save your current voice, speed, pitch, and accessibility settings.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={applyDyslexiaPreset} className="gap-2">
+              <Wand2 className="h-4 w-4" />
+              Tune for dyslexia
+            </Button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Input
+              value={presetName}
+              onChange={(e) => setPresetName(e.target.value)}
+              placeholder="Preset name (e.g. Calm narration)"
+              className="max-w-xs"
+            />
+            <Button onClick={savePreset} className="gap-2">
+              <Save className="h-4 w-4" />
+              Save current
+            </Button>
+          </div>
+
+          {presets.length > 0 ? (
+            <ul className="mt-4 divide-y divide-border rounded-md border border-input">
+              {presets.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium">{p.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {p.rate.toFixed(1)}× speed · pitch {p.pitch.toFixed(1)} · vol{" "}
+                      {Math.round(p.volume * 100)}%
+                      {p.dyslexia ? " · dyslexia" : ""}
+                      {p.autoLang ? " · auto-lang" : ""}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => applyPreset(p.id)}>
+                      Apply
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => deletePreset(p.id)}
+                      aria-label="Delete preset"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">No presets saved yet.</p>
+          )}
+        </Card>
+
         <section className="mt-10 grid gap-4 sm:grid-cols-3">
           <FeatureCard
-            title="Built for accessibility"
-            body="Designed for readers with dyslexia, low vision, and anyone with reading fatigue."
+            title="Word-by-word highlighting"
+            body="Follow along as each word is spoken — great for reading comprehension."
           />
           <FeatureCard
-            title="Private by default"
-            body="Speech is synthesized locally in your browser. Your text never leaves your device."
+            title="Dyslexia-friendly mode"
+            body="Warm background, larger text, loose spacing, and a calmer reading speed."
           />
           <FeatureCard
-            title="Free, no signup"
-            body="Open the page, paste your text, and listen. No accounts, no limits, no ads."
+            title="Smart language matching"
+            body="Detects the text's language and picks a matching voice automatically."
           />
         </section>
       </main>
@@ -315,9 +613,7 @@ function SliderRow({
     <div>
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">{label}</Label>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {format(value)}
-        </span>
+        <span className="text-xs tabular-nums text-muted-foreground">{format(value)}</span>
       </div>
       <Slider
         value={[value]}
@@ -328,6 +624,28 @@ function SliderRow({
         className="mt-3"
       />
     </div>
+  );
+}
+
+function ToggleRow({
+  icon,
+  label,
+  checked,
+  onChange,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-input bg-background px-3 py-2">
+      <span className="flex items-center gap-2 text-sm font-medium">
+        {icon}
+        {label}
+      </span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
   );
 }
 
