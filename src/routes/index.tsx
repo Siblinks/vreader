@@ -125,6 +125,12 @@ function Index() {
   const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // Track the last spoken character offset so we can restart from there
+  // when the user adjusts voice / rate / pitch / volume while speaking.
+  const spokenOffsetRef = useRef(0);
+  const baseOffsetRef = useRef(0);
+  const fullTextRef = useRef("");
+  const isRestartingRef = useRef(false);
 
   // Load persisted presets + settings + history
   useEffect(() => {
