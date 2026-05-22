@@ -120,6 +120,10 @@ function Index() {
   const [highlightRange, setHighlightRange] = useState<{ start: number; end: number } | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [presetName, setPresetName] = useState("");
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [fontSize, setFontSize] = useState(16);
+  const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   // Load persisted presets + settings
