@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VoiceReader — Static</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand"><div class="logo">🔊</div><span>VoiceReader</span></div>
+      <div class="note">Runs in your browser · No data stored</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Listen to any text, instantly</h1>
+      <p>An accessible text-to-speech reader with word highlighting, dyslexia mode, saved presets, and automatic language matching.</p>
+    </section>
+
+    <div id="unsupported" class="card destructive hidden">Your browser does not support the Web Speech API. Try the latest Chrome, Edge, or Safari.</div>
+
+    <section class="card">
+      <div class="row">
+        <label for="tts-text">Your text</label>
+        <div class="meta">
+          <span id="detected" class="badge hidden"></span>
+        </div>
+      </div>
+
+      <div id="live-preview" class="preview hidden" aria-hidden="true"></div>
+      <textarea id="tts-text" class="textarea" placeholder="Paste or type the text you want to hear..."></textarea>
+      <div class="char-count" id="char-count">0 characters</div>
+
+      <div class="controls-grid">
+        <div>
+          <label>Voice</label>
+          <select id="voice-select" class="select"></select>
+          <p class="helper" id="auto-lang-note">Auto language matching is on — voice picked from detected language.</p>
+        </div>
+
+        <div>
+          <label>Speed <span id="rate-val">1.0×</span></label>
+          <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div>
+          <label>Pitch <span id="pitch-val">1.0</span></label>
+          <input id="pitch" type="range" min="0" max="2" step="0.1" value="1">
+        </div>
+        <div>
+          <label>Volume <span id="vol-val">100%</span></label>
+          <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label><input id="highlight" type="checkbox" checked> Word highlighting</label>
+        <label><input id="dyslexia" type="checkbox"> Dyslexia mode</label>
+        <label><input id="autoLang" type="checkbox" checked> Auto language match</label>
+      </div>
+
+      <div class="actions">
+        <button id="play" class="btn primary">Play</button>
+        <button id="pause" class="btn" disabled>Pause</button>
+        <button id="stop" class="btn outline" disabled>Stop</button>
+        <div id="status" class="status">Idle</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="presets-header">
+        <div>
+          <h2>Reading presets</h2>
+          <p class="helper">Save your current voice, speed, pitch, and accessibility settings.</p>
+        </div>
+        <button id="dyslexia-preset" class="btn outline">Tune for dyslexia</button>
+      </div>
+
+      <div class="preset-controls">
+        <input id="preset-name" placeholder="Preset name (e.g. Calm narration)" class="input">
+        <button id="save-preset" class="btn">Save current</button>
+      </div>
+
+      <ul id="presets-list" class="presets-list"></ul>
+      <p id="no-presets" class="helper">No presets saved yet.</p>
+    </section>
+
+    <section class="features">
+      <div class="feature">Word-by-word highlighting</div>
+      <div class="feature">Dyslexia-friendly mode</div>
+      <div class="feature">Smart language matching</div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">Powered by the Web Speech API · Works in Chrome, Edge, Safari, and modern Android browsers</div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
