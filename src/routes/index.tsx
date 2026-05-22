@@ -125,6 +125,12 @@ function Index() {
   const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // Track the last spoken character offset so we can restart from there
+  // when the user adjusts voice / rate / pitch / volume while speaking.
+  const spokenOffsetRef = useRef(0);
+  const baseOffsetRef = useRef(0);
+  const fullTextRef = useRef("");
+  const isRestartingRef = useRef(false);
 
   // Load persisted presets + settings + history
   useEffect(() => {
@@ -208,10 +214,12 @@ function Index() {
     );
   };
 
-  const speak = () => {
+  const speakFrom = (startOffset: number, opts?: { skipHistory?: boolean }) => {
     if (!supported || !text.trim()) return;
+    const slice = text.slice(Math.max(0, Math.min(startOffset, text.length)));
+    if (!slice.trim()) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(slice);
 
     let chosen = voices.find((v) => v.voiceURI === voiceURI);
     if (autoLang && detectedLang) {
@@ -223,37 +231,61 @@ function Index() {
     u.rate = rate;
     u.pitch = pitch;
     u.volume = volume;
+    baseOffsetRef.current = startOffset;
+    fullTextRef.current = text;
+    spokenOffsetRef.current = startOffset;
     u.onstart = () => {
       setIsSpeaking(true);
       setIsPaused(false);
     };
     u.onend = () => {
+      if (isRestartingRef.current) return;
       setIsSpeaking(false);
       setIsPaused(false);
       setHighlightRange(null);
     };
     u.onerror = () => {
+      if (isRestartingRef.current) return;
       setIsSpeaking(false);
       setIsPaused(false);
       setHighlightRange(null);
     };
     u.onboundary = (e: SpeechSynthesisEvent) => {
+      const localStart = e.charIndex ?? 0;
+      const absStart = baseOffsetRef.current + localStart;
+      let localEnd = localStart + ((e as unknown as { charLength?: number }).charLength ?? 0);
+      if (localEnd <= localStart) {
+        const rest = slice.slice(localStart);
+        const m = rest.match(/\S+/);
+        localEnd = localStart + (m ? m[0].length : 0);
+      }
+      spokenOffsetRef.current = absStart;
       if (!highlight) return;
       if (e.name && e.name !== "word") return;
-      const start = e.charIndex ?? 0;
-      // charLength is not always provided; infer to next whitespace
-      let end = start + ((e as unknown as { charLength?: number }).charLength ?? 0);
-      if (end <= start) {
-        const rest = text.slice(start);
-        const m = rest.match(/\S+/);
-        end = start + (m ? m[0].length : 0);
-      }
-      setHighlightRange({ start, end });
+      setHighlightRange({ start: absStart, end: baseOffsetRef.current + localEnd });
     };
     utterRef.current = u;
     window.speechSynthesis.speak(u);
-    addHistory(text);
+    if (!opts?.skipHistory) addHistory(text);
   };
+
+  const speak = () => speakFrom(0);
+
+  // Live-apply control changes (voice / rate / pitch / volume) while speaking
+  // by restarting playback from the current word.
+  useEffect(() => {
+    if (!isSpeaking) return;
+    isRestartingRef.current = true;
+    const resumeFrom = spokenOffsetRef.current;
+    speakFrom(resumeFrom, { skipHistory: true });
+    // Release the restart guard after the new utterance is queued
+    const id = window.setTimeout(() => {
+      isRestartingRef.current = false;
+    }, 50);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rate, pitch, volume, voiceURI]);
+
 
   const addHistory = (t: string) => {
     const trimmed = t.trim();
