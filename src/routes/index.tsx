@@ -386,11 +386,21 @@ function Index() {
   const charCount = text.length;
 
   const dyslexiaTextClasses = dyslexia
-    ? "text-lg leading-loose tracking-wide [word-spacing:0.15em]"
-    : "text-base leading-relaxed";
+    ? "leading-loose tracking-wide [word-spacing:0.15em]"
+    : "leading-relaxed";
+
+  const contrastWrapperClass =
+    contrast === "high"
+      ? "bg-white text-black"
+      : contrast === "inverted"
+        ? "bg-black text-white"
+        : "bg-background";
+
+  const contrastLabel =
+    contrast === "high" ? "High contrast" : contrast === "inverted" ? "Inverted" : "Normal contrast";
 
   return (
-    <div className={`min-h-screen bg-background ${dyslexia ? "[color-scheme:light]" : ""}`}>
+    <div className={`min-h-screen ${contrastWrapperClass} ${dyslexia ? "[color-scheme:light]" : ""}`}>
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-2">
@@ -399,9 +409,17 @@ function Index() {
             </div>
             <span className="text-lg font-semibold tracking-tight">VoiceReader</span>
           </div>
-          <span className="text-xs text-muted-foreground">
-            Runs in your browser · No data stored
-          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={cycleContrast}
+            className="gap-2"
+            aria-label="Change contrast"
+            title={`Contrast: ${contrastLabel}`}
+          >
+            <Contrast className="h-4 w-4" />
+            <span className="hidden sm:inline">{contrastLabel}</span>
+          </Button>
         </div>
       </header>
 
