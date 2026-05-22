@@ -560,6 +560,15 @@ function Index() {
               onChange={setVolume}
               format={(v) => `${Math.round(v * 100)}%`}
             />
+            <SliderRow
+              label="Font size"
+              value={fontSize}
+              min={12}
+              max={36}
+              step={1}
+              onChange={setFontSize}
+              format={(v) => `${v}px`}
+            />
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
