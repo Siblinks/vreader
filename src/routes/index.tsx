@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Square, Volume2, Save, Trash2, Eye, Wand2 } from "lucide-react";
+import { Play, Pause, Square, Volume2, Save, Trash2, Eye, Wand2, Upload, History, Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
@@ -35,6 +35,16 @@ const SAMPLE =
 
 const PRESETS_KEY = "voicereader.presets.v1";
 const SETTINGS_KEY = "voicereader.settings.v1";
+const HISTORY_KEY = "voicereader.history.v1";
+
+type HistoryItem = {
+  id: string;
+  preview: string;
+  text: string;
+  at: number;
+  chars: number;
+  lang: string | null;
+};
 
 type Preset = {
   id: string;
@@ -110,13 +120,19 @@ function Index() {
   const [highlightRange, setHighlightRange] = useState<{ start: number; end: number } | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [presetName, setPresetName] = useState("");
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [fontSize, setFontSize] = useState(16);
+  const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Load persisted presets + settings
+  // Load persisted presets + settings + history
   useEffect(() => {
     try {
       const p = localStorage.getItem(PRESETS_KEY);
       if (p) setPresets(JSON.parse(p));
+      const h = localStorage.getItem(HISTORY_KEY);
+      if (h) setHistory(JSON.parse(h));
       const s = localStorage.getItem(SETTINGS_KEY);
       if (s) {
         const parsed = JSON.parse(s);
@@ -127,6 +143,10 @@ function Index() {
         if (typeof parsed.dyslexia === "boolean") setDyslexia(parsed.dyslexia);
         if (typeof parsed.highlight === "boolean") setHighlight(parsed.highlight);
         if (typeof parsed.autoLang === "boolean") setAutoLang(parsed.autoLang);
+        if (typeof parsed.fontSize === "number") setFontSize(parsed.fontSize);
+        if (parsed.contrast === "normal" || parsed.contrast === "high" || parsed.contrast === "inverted") {
+          setContrast(parsed.contrast);
+        }
       }
     } catch {}
   }, []);
@@ -136,10 +156,10 @@ function Index() {
     try {
       localStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang }),
+        JSON.stringify({ rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang, fontSize, contrast }),
       );
     } catch {}
-  }, [rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang]);
+  }, [rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang, fontSize, contrast]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -232,6 +252,70 @@ function Index() {
     };
     utterRef.current = u;
     window.speechSynthesis.speak(u);
+    addHistory(text);
+  };
+
+  const addHistory = (t: string) => {
+    const trimmed = t.trim();
+    if (!trimmed) return;
+    setHistory((prev) => {
+      const filtered = prev.filter((h) => h.text !== trimmed);
+      const item: HistoryItem = {
+        id: crypto.randomUUID(),
+        preview: trimmed.slice(0, 80),
+        text: trimmed,
+        at: Date.now(),
+        chars: trimmed.length,
+        lang: detectLang(trimmed),
+      };
+      const next = [item, ...filtered].slice(0, 20);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const loadHistory = (id: string) => {
+    const h = history.find((x) => x.id === id);
+    if (h) setText(h.text);
+  };
+  const deleteHistory = (id: string) => {
+    setHistory((prev) => {
+      const next = prev.filter((h) => h.id !== id);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+  const clearHistory = () => {
+    setHistory([]);
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch {}
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+    const isText =
+      file.type.startsWith("text/") ||
+      /\.(txt|md|csv|json|html?|xml|log|srt|vtt)$/i.test(file.name);
+    if (!isText) {
+      alert("Please upload a plain text file (.txt, .md, .csv, .html, etc.).");
+      return;
+    }
+    const max = 2 * 1024 * 1024; // 2MB
+    if (file.size > max) {
+      alert("File too large. Please use a file under 2 MB.");
+      return;
+    }
+    const content = await file.text();
+    setText(content);
+  };
+
+  const cycleContrast = () => {
+    setContrast((c) => (c === "normal" ? "high" : c === "high" ? "inverted" : "normal"));
   };
 
   const togglePause = () => {
@@ -302,11 +386,21 @@ function Index() {
   const charCount = text.length;
 
   const dyslexiaTextClasses = dyslexia
-    ? "text-lg leading-loose tracking-wide [word-spacing:0.15em]"
-    : "text-base leading-relaxed";
+    ? "leading-loose tracking-wide [word-spacing:0.15em]"
+    : "leading-relaxed";
+
+  const contrastWrapperClass =
+    contrast === "high"
+      ? "bg-white text-black"
+      : contrast === "inverted"
+        ? "bg-black text-white"
+        : "bg-background";
+
+  const contrastLabel =
+    contrast === "high" ? "High contrast" : contrast === "inverted" ? "Inverted" : "Normal contrast";
 
   return (
-    <div className={`min-h-screen bg-background ${dyslexia ? "[color-scheme:light]" : ""}`}>
+    <div className={`min-h-screen ${contrastWrapperClass} ${dyslexia ? "[color-scheme:light]" : ""}`}>
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-2">
@@ -315,9 +409,17 @@ function Index() {
             </div>
             <span className="text-lg font-semibold tracking-tight">VoiceReader</span>
           </div>
-          <span className="text-xs text-muted-foreground">
-            Runs in your browser · No data stored
-          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={cycleContrast}
+            className="gap-2"
+            aria-label="Change contrast"
+            title={`Contrast: ${contrastLabel}`}
+          >
+            <Contrast className="h-4 w-4" />
+            <span className="hidden sm:inline">{contrastLabel}</span>
+          </Button>
         </div>
       </header>
 
@@ -350,6 +452,26 @@ function Index() {
                   Detected: {detectedLang}
                 </span>
               )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,text/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFileUpload(f);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                className="gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                Upload file
+              </Button>
             </div>
           </div>
 
@@ -357,6 +479,7 @@ function Index() {
           {isSpeaking && highlight && highlightRange ? (
             <div
               aria-hidden
+              style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-input bg-muted/30 px-3 py-2 font-sans ${dyslexiaTextClasses}`}
             >
               {text.slice(0, highlightRange.start)}
@@ -370,7 +493,8 @@ function Index() {
               id="tts-text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Paste or type the text you want to hear..."
+              placeholder="Paste, type, or upload the text you want to hear..."
+              style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 min-h-48 resize-y ${dyslexiaTextClasses} ${
                 dyslexia ? "bg-[hsl(40_60%_98%)]" : ""
               }`}
@@ -435,6 +559,15 @@ function Index() {
               step={0.05}
               onChange={setVolume}
               format={(v) => `${Math.round(v * 100)}%`}
+            />
+            <SliderRow
+              label="Font size"
+              value={fontSize}
+              min={12}
+              max={36}
+              step={1}
+              onChange={setFontSize}
+              format={(v) => `${v}px`}
             />
           </div>
 
@@ -563,6 +696,57 @@ function Index() {
             </ul>
           ) : (
             <p className="mt-4 text-xs text-muted-foreground">No presets saved yet.</p>
+          )}
+        </Card>
+
+        {/* Reading history */}
+        <Card className="mt-6 p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <h2 className="text-base font-semibold">Reading history</h2>
+                <p className="text-xs text-muted-foreground">
+                  Your last {history.length || 0} read items (saved locally).
+                </p>
+              </div>
+            </div>
+            {history.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={clearHistory} className="gap-2">
+                <Trash2 className="h-4 w-4" />
+                Clear all
+              </Button>
+            )}
+          </div>
+          {history.length > 0 ? (
+            <ul className="mt-4 divide-y divide-border rounded-md border border-input">
+              {history.map((h) => (
+                <li key={h.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm">{h.preview}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(h.at).toLocaleString()} · {h.chars.toLocaleString()} chars
+                      {h.lang ? ` · ${h.lang}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => loadHistory(h.id)}>
+                      Load
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => deleteHistory(h.id)}
+                      aria-label="Delete history item"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">Nothing here yet — press Play to add to your history.</p>
           )}
         </Card>
 
