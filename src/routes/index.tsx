@@ -452,6 +452,26 @@ function Index() {
                   Detected: {detectedLang}
                 </span>
               )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,text/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFileUpload(f);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                className="gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                Upload file
+              </Button>
             </div>
           </div>
 
@@ -459,6 +479,7 @@ function Index() {
           {isSpeaking && highlight && highlightRange ? (
             <div
               aria-hidden
+              style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-input bg-muted/30 px-3 py-2 font-sans ${dyslexiaTextClasses}`}
             >
               {text.slice(0, highlightRange.start)}
@@ -472,7 +493,8 @@ function Index() {
               id="tts-text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Paste or type the text you want to hear..."
+              placeholder="Paste, type, or upload the text you want to hear..."
+              style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 min-h-48 resize-y ${dyslexiaTextClasses} ${
                 dyslexia ? "bg-[hsl(40_60%_98%)]" : ""
               }`}
