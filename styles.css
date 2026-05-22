@@ -229,6 +229,10 @@ p { margin-bottom: 1rem; }
   display: flex;
 }
 
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
 .flex-col {
   flex-direction: column;
 }
@@ -243,6 +247,10 @@ p { margin-bottom: 1rem; }
 
 .justify-center {
   justify-content: center;
+}
+
+.ml-auto {
+  margin-left: auto;
 }
 
 /* Spacing */

@@ -25,10 +25,12 @@
                             <h2 class="card-title">Text Input</h2>
                         </div>
                         <div class="card-content">
-                            <textarea id="textInput" class="textarea w-full min-h-64" placeholder="Paste or type your text here..."></textarea>
-                            <div class="mt-4 text-xs text-muted-foreground">
-                                Character count: <span id="charCount">0</span>
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+                                <button id="uploadFileBtn" class="btn btn-secondary" type="button">📁 Upload file</button>
+                                <input id="fileInput" type="file" accept=".txt,.md,.rtf,.html,.json,.csv,.xml" class="hidden">
+                                <div class="text-xs text-muted-foreground ml-auto">Character count: <span id="charCount">0</span></div>
                             </div>
+                            <textarea id="textInput" class="textarea w-full min-h-64" placeholder="Paste or type your text here..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -163,6 +165,19 @@
 
                     <div id="presetsList" class="space-y-2">
                         <p class="text-sm text-muted-foreground">No presets yet. Save your first preset to get started.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Reads -->
+            <div class="card mb-8">
+                <div class="card-header flex items-center justify-between gap-2">
+                    <h2 class="card-title">Recent Reads</h2>
+                    <button id="clearRecentsBtn" class="btn btn-secondary btn-sm">Clear all</button>
+                </div>
+                <div class="card-content">
+                    <div id="recentReadsList" class="space-y-2">
+                        <p class="text-sm text-muted-foreground">No recent reads yet. Play text or upload a file to save history.</p>
                     </div>
                 </div>
             </div>

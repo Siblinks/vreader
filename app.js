@@ -2,11 +2,13 @@
 const SAMPLE = "Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.";
 const PRESETS_KEY = "voicereader.presets.v1";
 const SETTINGS_KEY = "voicereader.settings.v1";
+const RECENTS_KEY = "voicereader.recents.v1";
 
 // State
 let state = {
   text: SAMPLE,
   voices: [],
+  recentReads: [],
   voiceURI: "",
   rate: 1,
   pitch: 1,
@@ -50,6 +52,10 @@ const elements = {
   presetName: null,
   savePresetBtn: null,
   presetsList: null,
+  uploadFileBtn: null,
+  fileInput: null,
+  clearRecentsBtn: null,
+  recentReadsList: null,
 };
 
 // Language Detection
@@ -153,12 +159,18 @@ function cacheElements() {
   elements.presetName = document.getElementById("presetName");
   elements.savePresetBtn = document.getElementById("savePresetBtn");
   elements.presetsList = document.getElementById("presetsList");
+  elements.uploadFileBtn = document.getElementById("uploadFileBtn");
+  elements.fileInput = document.getElementById("fileInput");
+  elements.recentReadsList = document.getElementById("recentReadsList");
 }
 
 function loadSettings() {
   try {
     const p = localStorage.getItem(PRESETS_KEY);
     if (p) state.presets = JSON.parse(p);
+
+    const r = localStorage.getItem(RECENTS_KEY);
+    if (r) state.recentReads = JSON.parse(r);
 
     const s = localStorage.getItem(SETTINGS_KEY);
     if (s) {
@@ -288,6 +300,9 @@ function setupEventListeners() {
     saveSettings();
   });
 
+  elements.uploadFileBtn.addEventListener("click", () => elements.fileInput.click());
+  elements.fileInput.addEventListener("change", handleFileUpload);
+  elements.clearRecentsBtn.addEventListener("click", clearRecentReads);
   elements.savePresetBtn.addEventListener("click", savePreset);
 
   // Set initial values
@@ -325,6 +340,7 @@ function updateDetectedLanguage() {
 
 function updateUI() {
   renderPresets();
+  renderRecentReads();
   updateDetectedLanguage();
 }
 
@@ -345,6 +361,7 @@ function play() {
     return;
   }
 
+  addToRecentReads();
   window.speechSynthesis.cancel();
 
   utterRef = new SpeechSynthesisUtterance(state.text);
@@ -497,6 +514,201 @@ function renderPresets() {
   `
     )
     .join("");
+}
+
+function addToRecentReads() {
+  const trimmed = state.text.trim();
+  if (!trimmed) return;
+
+  const title = trimmed.split("\n")[0].slice(0, 60).trim() || "Recent read";
+  const duplicateIndex = state.recentReads.findIndex((item) => item.text === trimmed);
+
+  const item = {
+    id: Date.now().toString(),
+    title: title.length > 55 ? title.slice(0, 55) + "…" : title,
+    text: trimmed,
+    timestamp: new Date().toISOString(),
+  };
+
+  if (duplicateIndex !== -1) {
+    state.recentReads.splice(duplicateIndex, 1);
+  }
+
+  state.recentReads.unshift(item);
+  if (state.recentReads.length > 6) {
+    state.recentReads.pop();
+  }
+
+  saveRecentsToStorage();
+  renderRecentReads();
+}
+
+function saveRecentsToStorage() {
+  try {
+    localStorage.setItem(RECENTS_KEY, JSON.stringify(state.recentReads));
+  } catch (e) {
+    console.error("Error saving recent reads:", e);
+  }
+}
+
+function renderRecentReads() {
+  if (!elements.recentReadsList) return;
+  if (state.recentReads.length === 0) {
+    elements.recentReadsList.innerHTML = '<p class="text-sm text-muted-foreground">No recent reads yet. Play text or upload a file to save history.</p>';
+    return;
+  }
+
+  elements.recentReadsList.innerHTML = state.recentReads
+    .map((item) => `
+      <div class="preset-item">
+        <div class="preset-item-name">
+          <div class="font-semibold text-sm">${escapeHtml(item.title)}</div>
+          <div class="text-xs text-muted-foreground">${new Date(item.timestamp).toLocaleString()}</div>
+        </div>
+        <div class="preset-item-buttons">
+          <button class="btn btn-sm btn-secondary" onclick="loadRecentRead('${item.id}')">Load</button>
+          <button class="btn btn-sm btn-destructive" onclick="deleteRecentRead('${item.id}')">Delete</button>
+        </div>
+      </div>
+    `)
+    .join("");
+}
+
+function loadRecentRead(id) {
+  const item = state.recentReads.find((read) => read.id === id);
+  if (!item) return;
+
+  state.text = item.text;
+  elements.textInput.value = state.text;
+  elements.charCount.textContent = state.text.length;
+  if (state.autoLang) {
+    updateDetectedLanguage();
+  }
+  elements.statusText.textContent = "Loaded recent read";
+}
+
+function deleteRecentRead(id) {
+  state.recentReads = state.recentReads.filter((read) => read.id !== id);
+  saveRecentsToStorage();
+  renderRecentReads();
+}
+
+function clearRecentReads() {
+  if (!state.recentReads.length) return;
+  state.recentReads = [];
+  saveRecentsToStorage();
+  renderRecentReads();
+}
+
+function handleFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const extension = getFileExtension(file.name);
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const raw = String(reader.result || "");
+    const parsed = parseFileContent(raw, extension, file.type);
+    if (parsed === null) {
+      elements.statusText.textContent = `Unsupported file format: ${file.name}`;
+      return;
+    }
+
+    state.text = parsed;
+    elements.textInput.value = state.text;
+    elements.charCount.textContent = state.text.length;
+    if (state.autoLang) {
+      updateDetectedLanguage();
+    }
+    elements.statusText.textContent = `Loaded ${file.name}`;
+    addToRecentReads();
+  };
+
+  reader.onerror = () => {
+    elements.statusText.textContent = "Failed to load file.";
+  };
+
+  if (extension === "rtf" || extension === "html" || extension === "xml") {
+    reader.readAsText(file);
+  } else if (extension === "json" || extension === "csv" || extension === "txt" || extension === "md") {
+    reader.readAsText(file);
+  } else {
+    elements.statusText.textContent = `Unsupported file format: ${file.name}`;
+  }
+
+  event.target.value = "";
+}
+
+function getFileExtension(filename) {
+  const match = filename.toLowerCase().match(/\.([^.]+)$/);
+  return match ? match[1] : "";
+}
+
+function parseFileContent(raw, extension, mimeType) {
+  switch (extension) {
+    case "txt":
+    case "md":
+      return raw;
+    case "html":
+    case "htm":
+    case "xml":
+      return extractTextFromHtml(raw);
+    case "rtf":
+      return extractTextFromRtf(raw);
+    case "json":
+      return parseJsonContent(raw);
+    case "csv":
+      return parseCsvContent(raw);
+    default:
+      if (mimeType.startsWith("text/")) {
+        return raw;
+      }
+      return null;
+  }
+}
+
+function extractTextFromHtml(raw) {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(raw, "text/html");
+    return doc.body ? doc.body.textContent.trim() : raw.trim();
+  } catch (e) {
+    return raw.trim();
+  }
+}
+
+function extractTextFromRtf(raw) {
+  try {
+    let text = raw
+      .replace(/\\'[0-9a-fA-F]{2}/g, "")
+      .replace(/\\par[d]?/g, "\n")
+      .replace(/\\[a-zA-Z]+(?:-?\d+)?\s?/g, "")
+      .replace(/[{}]/g, "")
+      .replace(/\n{2,}/g, "\n\n");
+
+    return text.trim();
+  } catch (e) {
+    return raw.trim();
+  }
+}
+
+function parseJsonContent(raw) {
+  try {
+    const data = JSON.parse(raw);
+    return JSON.stringify(data, null, 2);
+  } catch (e) {
+    return raw.trim();
+  }
+}
+
+function parseCsvContent(raw) {
+  try {
+    const lines = raw.split(/\r?\n/);
+    return lines.map((line) => line.split(",").join(" | ")).join("\n");
+  } catch (e) {
+    return raw.trim();
+  }
 }
 
 function escapeHtml(text) {
