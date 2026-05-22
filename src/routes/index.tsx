@@ -699,6 +699,57 @@ function Index() {
           )}
         </Card>
 
+        {/* Reading history */}
+        <Card className="mt-6 p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <h2 className="text-base font-semibold">Reading history</h2>
+                <p className="text-xs text-muted-foreground">
+                  Your last {history.length || 0} read items (saved locally).
+                </p>
+              </div>
+            </div>
+            {history.length > 0 && (
+              <Button variant="ghost" size="sm" onClick={clearHistory} className="gap-2">
+                <Trash2 className="h-4 w-4" />
+                Clear all
+              </Button>
+            )}
+          </div>
+          {history.length > 0 ? (
+            <ul className="mt-4 divide-y divide-border rounded-md border border-input">
+              {history.map((h) => (
+                <li key={h.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm">{h.preview}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(h.at).toLocaleString()} · {h.chars.toLocaleString()} chars
+                      {h.lang ? ` · ${h.lang}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => loadHistory(h.id)}>
+                      Load
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => deleteHistory(h.id)}
+                      aria-label="Delete history item"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">Nothing here yet — press Play to add to your history.</p>
+          )}
+        </Card>
+
         <section className="mt-10 grid gap-4 sm:grid-cols-3">
           <FeatureCard
             title="Word-by-word highlighting"
