@@ -252,6 +252,70 @@ function Index() {
     };
     utterRef.current = u;
     window.speechSynthesis.speak(u);
+    addHistory(text);
+  };
+
+  const addHistory = (t: string) => {
+    const trimmed = t.trim();
+    if (!trimmed) return;
+    setHistory((prev) => {
+      const filtered = prev.filter((h) => h.text !== trimmed);
+      const item: HistoryItem = {
+        id: crypto.randomUUID(),
+        preview: trimmed.slice(0, 80),
+        text: trimmed,
+        at: Date.now(),
+        chars: trimmed.length,
+        lang: detectLang(trimmed),
+      };
+      const next = [item, ...filtered].slice(0, 20);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const loadHistory = (id: string) => {
+    const h = history.find((x) => x.id === id);
+    if (h) setText(h.text);
+  };
+  const deleteHistory = (id: string) => {
+    setHistory((prev) => {
+      const next = prev.filter((h) => h.id !== id);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+  const clearHistory = () => {
+    setHistory([]);
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch {}
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+    const isText =
+      file.type.startsWith("text/") ||
+      /\.(txt|md|csv|json|html?|xml|log|srt|vtt)$/i.test(file.name);
+    if (!isText) {
+      alert("Please upload a plain text file (.txt, .md, .csv, .html, etc.).");
+      return;
+    }
+    const max = 2 * 1024 * 1024; // 2MB
+    if (file.size > max) {
+      alert("File too large. Please use a file under 2 MB.");
+      return;
+    }
+    const content = await file.text();
+    setText(content);
+  };
+
+  const cycleContrast = () => {
+    setContrast((c) => (c === "normal" ? "high" : c === "high" ? "inverted" : "normal"));
   };
 
   const togglePause = () => {
