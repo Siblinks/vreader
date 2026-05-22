@@ -35,6 +35,16 @@ const SAMPLE =
 
 const PRESETS_KEY = "voicereader.presets.v1";
 const SETTINGS_KEY = "voicereader.settings.v1";
+const HISTORY_KEY = "voicereader.history.v1";
+
+type HistoryItem = {
+  id: string;
+  preview: string;
+  text: string;
+  at: number;
+  chars: number;
+  lang: string | null;
+};
 
 type Preset = {
   id: string;
