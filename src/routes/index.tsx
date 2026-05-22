@@ -126,11 +126,13 @@ function Index() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Load persisted presets + settings
+  // Load persisted presets + settings + history
   useEffect(() => {
     try {
       const p = localStorage.getItem(PRESETS_KEY);
       if (p) setPresets(JSON.parse(p));
+      const h = localStorage.getItem(HISTORY_KEY);
+      if (h) setHistory(JSON.parse(h));
       const s = localStorage.getItem(SETTINGS_KEY);
       if (s) {
         const parsed = JSON.parse(s);
@@ -141,6 +143,10 @@ function Index() {
         if (typeof parsed.dyslexia === "boolean") setDyslexia(parsed.dyslexia);
         if (typeof parsed.highlight === "boolean") setHighlight(parsed.highlight);
         if (typeof parsed.autoLang === "boolean") setAutoLang(parsed.autoLang);
+        if (typeof parsed.fontSize === "number") setFontSize(parsed.fontSize);
+        if (parsed.contrast === "normal" || parsed.contrast === "high" || parsed.contrast === "inverted") {
+          setContrast(parsed.contrast);
+        }
       }
     } catch {}
   }, []);
@@ -150,10 +156,10 @@ function Index() {
     try {
       localStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang }),
+        JSON.stringify({ rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang, fontSize, contrast }),
       );
     } catch {}
-  }, [rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang]);
+  }, [rate, pitch, volume, voiceURI, dyslexia, highlight, autoLang, fontSize, contrast]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
