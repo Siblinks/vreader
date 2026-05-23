@@ -478,7 +478,7 @@ function Index() {
           </Card>
         )}
 
-        <Card className={`p-6 ${dyslexia ? "bg-[hsl(40_60%_96%)]" : ""}`}>
+        <Card className={`p-6 ${dyslexia ? "bg-dyslexia-bg" : ""}`}>
           <div className="flex items-center justify-between">
             <Label htmlFor="tts-text" className="text-sm font-medium">
               Your text
