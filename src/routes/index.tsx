@@ -533,7 +533,7 @@ function Index() {
               placeholder="Paste, type, or upload the text you want to hear..."
               style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 min-h-48 resize-y ${dyslexiaTextClasses} ${
-                dyslexia ? "bg-[hsl(40_60%_98%)]" : ""
+                dyslexia ? "bg-dyslexia-bg" : ""
               }`}
             />
           )}
