@@ -823,6 +823,7 @@ function SliderRow({
   max,
   step,
   onChange,
+  onFocus,
   format,
 }: {
   label: string;
@@ -831,10 +832,11 @@ function SliderRow({
   max: number;
   step: number;
   onChange: (v: number) => void;
+  onFocus?: () => void;
   format: (v: number) => string;
 }) {
   return (
-    <div>
+    <div onFocus={onFocus} onPointerDown={onFocus}>
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">{label}</Label>
         <span className="text-xs tabular-nums text-muted-foreground">{format(value)}</span>
