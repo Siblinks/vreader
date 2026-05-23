@@ -428,9 +428,9 @@ function Index() {
 
   const contrastWrapperClass =
     contrast === "high"
-      ? "bg-white text-black"
+      ? "bg-high-contrast-bg text-high-contrast-text"
       : contrast === "inverted"
-        ? "bg-black text-white"
+        ? "bg-inverted-bg text-inverted-text"
         : "bg-background";
 
   const contrastLabel =
