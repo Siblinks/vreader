@@ -545,7 +545,7 @@ function Index() {
             <div>
               <Label className="text-sm font-medium">Voice</Label>
               <Select value={voiceURI} onValueChange={setVoiceURI} disabled={autoLang}>
-                <SelectTrigger className="mt-2">
+                <SelectTrigger className="mt-2" onFocus={restartFromCurrent}>
                   <SelectValue placeholder="Select a voice" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
