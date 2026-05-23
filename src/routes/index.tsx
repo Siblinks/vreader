@@ -428,9 +428,9 @@ function Index() {
 
   const contrastWrapperClass =
     contrast === "high"
-      ? "bg-white text-black"
+      ? "bg-high-contrast-bg text-high-contrast-text"
       : contrast === "inverted"
-        ? "bg-black text-white"
+        ? "bg-inverted-bg text-inverted-text"
         : "bg-background";
 
   const contrastLabel =
@@ -478,7 +478,7 @@ function Index() {
           </Card>
         )}
 
-        <Card className={`p-6 ${dyslexia ? "bg-[hsl(40_60%_96%)]" : ""}`}>
+        <Card className={`p-6 ${dyslexia ? "bg-dyslexia-bg" : ""}`}>
           <div className="flex items-center justify-between">
             <Label htmlFor="tts-text" className="text-sm font-medium">
               Your text
@@ -533,7 +533,7 @@ function Index() {
               placeholder="Paste, type, or upload the text you want to hear..."
               style={{ fontSize: `${fontSize}px` }}
               className={`mt-2 min-h-48 resize-y ${dyslexiaTextClasses} ${
-                dyslexia ? "bg-[hsl(40_60%_98%)]" : ""
+                dyslexia ? "bg-dyslexia-bg" : ""
               }`}
             />
           )}
@@ -667,8 +667,8 @@ function Index() {
                 className={`inline-block h-2 w-2 rounded-full ${
                   isSpeaking
                     ? isPaused
-                      ? "bg-yellow-500"
-                      : "animate-pulse bg-green-500"
+                      ? "bg-warning"
+                      : "animate-pulse bg-success"
                     : "bg-muted-foreground/40"
                 }`}
               />
