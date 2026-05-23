@@ -667,8 +667,8 @@ function Index() {
                 className={`inline-block h-2 w-2 rounded-full ${
                   isSpeaking
                     ? isPaused
-                      ? "bg-yellow-500"
-                      : "animate-pulse bg-green-500"
+                      ? "bg-warning"
+                      : "animate-pulse bg-success"
                     : "bg-muted-foreground/40"
                 }`}
               />
