@@ -123,6 +123,7 @@ function Index() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [fontSize, setFontSize] = useState(16);
   const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
+  const [extracting, setExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
   // Track the last spoken character offset so we can restart from there
@@ -284,6 +285,17 @@ function Index() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate, pitch, volume, voiceURI]);
+  // Focus-triggered live restart: resume from the current word using the
+  // latest control values. Used by onFocus on Voice/Speed/Pitch/Volume.
+  const restartFromCurrent = () => {
+    if (!isSpeaking) return;
+    isRestartingRef.current = true;
+    speakFrom(spokenOffsetRef.current, { skipHistory: true });
+    window.setTimeout(() => {
+      isRestartingRef.current = false;
+    }, 50);
+  };
+
 
 
   const addHistory = (t: string) => {
@@ -329,20 +341,32 @@ function Index() {
 
   const handleFileUpload = async (file: File) => {
     if (!file) return;
-    const isText =
-      file.type.startsWith("text/") ||
-      /\.(txt|md|csv|json|html?|xml|log|srt|vtt)$/i.test(file.name);
-    if (!isText) {
-      alert("Please upload a plain text file (.txt, .md, .csv, .html, etc.).");
-      return;
-    }
-    const max = 2 * 1024 * 1024; // 2MB
+    const max = 20 * 1024 * 1024; // 20MB
     if (file.size > max) {
-      alert("File too large. Please use a file under 2 MB.");
+      alert("File too large. Please use a file under 20 MB.");
       return;
     }
-    const content = await file.text();
-    setText(content);
+    try {
+      setExtracting(true);
+      const { extractTextFromFile } = await import("@/lib/extract-text");
+      const { text: extracted, note } = await extractTextFromFile(file);
+      if (!extracted.trim()) {
+        alert(
+          "Couldn't find any readable text in that file." +
+            (note ? `\n\n${note}` : ""),
+        );
+        return;
+      }
+      setText(extracted);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to read that file. Please try a different format.",
+      );
+    } finally {
+      setExtracting(false);
+    }
   };
 
   const cycleContrast = () => {
@@ -486,7 +510,7 @@ function Index() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,text/*"
+                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -498,10 +522,12 @@ function Index() {
                 variant="outline"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={extracting}
                 className="gap-2"
+                title="Upload .txt, .pdf, .docx, .pptx, or an image (OCR)"
               >
                 <Upload className="h-4 w-4" />
-                Upload file
+                {extracting ? "Reading…" : "Upload file"}
               </Button>
             </div>
           </div>
@@ -539,7 +565,7 @@ function Index() {
             <div>
               <Label className="text-sm font-medium">Voice</Label>
               <Select value={voiceURI} onValueChange={setVoiceURI} disabled={autoLang}>
-                <SelectTrigger className="mt-2">
+                <SelectTrigger className="mt-2" onFocus={restartFromCurrent}>
                   <SelectValue placeholder="Select a voice" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -571,6 +597,7 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setRate}
+              onFocus={restartFromCurrent}
               format={(v) => `${v.toFixed(1)}×`}
             />
             <SliderRow
@@ -580,6 +607,7 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setPitch}
+              onFocus={restartFromCurrent}
               format={(v) => v.toFixed(1)}
             />
             <SliderRow
@@ -589,6 +617,7 @@ function Index() {
               max={1}
               step={0.05}
               onChange={setVolume}
+              onFocus={restartFromCurrent}
               format={(v) => `${Math.round(v * 100)}%`}
             />
             <SliderRow
@@ -814,6 +843,7 @@ function SliderRow({
   max,
   step,
   onChange,
+  onFocus,
   format,
 }: {
   label: string;
@@ -822,10 +852,11 @@ function SliderRow({
   max: number;
   step: number;
   onChange: (v: number) => void;
+  onFocus?: () => void;
   format: (v: number) => string;
 }) {
   return (
-    <div>
+    <div onPointerDown={onFocus}>
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">{label}</Label>
         <span className="text-xs tabular-nums text-muted-foreground">{format(value)}</span>
@@ -836,6 +867,7 @@ function SliderRow({
         max={max}
         step={step}
         onValueChange={([v]) => onChange(v)}
+        onFocus={onFocus}
         className="mt-3"
       />
     </div>
