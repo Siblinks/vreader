@@ -327,9 +327,6 @@ function Index() {
     } catch {}
   };
 
-  const [isExtracting, setIsExtracting] = [false, (_: boolean) => {}] as const; // placeholder removed below
-  // (state is declared above in component body via useState — see below)
-
   const handleFileUpload = async (file: File) => {
     if (!file) return;
     const max = 20 * 1024 * 1024; // 20MB
