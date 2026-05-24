@@ -510,7 +510,7 @@ function Index() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,text/*"
+                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -522,10 +522,12 @@ function Index() {
                 variant="outline"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={extracting}
                 className="gap-2"
+                title="Upload .txt, .pdf, .docx, .pptx, or an image (OCR)"
               >
                 <Upload className="h-4 w-4" />
-                Upload file
+                {extracting ? "Reading…" : "Upload file"}
               </Button>
             </div>
           </div>
