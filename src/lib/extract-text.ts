@@ -67,7 +67,8 @@ async function extractPdf(file: File): Promise<string> {
 }
 
 async function extractDocx(file: File): Promise<string> {
-  const mammoth = (await import("mammoth")) as unknown as {
+  // @ts-ignore - browser build has no types
+  const mammoth = (await import("mammoth/mammoth.browser.js")) as {
     extractRawText: (opts: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
   };
   const buf = await file.arrayBuffer();
