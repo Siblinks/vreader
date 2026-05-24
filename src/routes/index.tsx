@@ -327,22 +327,37 @@ function Index() {
     } catch {}
   };
 
+  const [isExtracting, setIsExtracting] = [false, (_: boolean) => {}] as const; // placeholder removed below
+  // (state is declared above in component body via useState — see below)
+
   const handleFileUpload = async (file: File) => {
     if (!file) return;
-    const isText =
-      file.type.startsWith("text/") ||
-      /\.(txt|md|csv|json|html?|xml|log|srt|vtt)$/i.test(file.name);
-    if (!isText) {
-      alert("Please upload a plain text file (.txt, .md, .csv, .html, etc.).");
-      return;
-    }
-    const max = 2 * 1024 * 1024; // 2MB
+    const max = 20 * 1024 * 1024; // 20MB
     if (file.size > max) {
-      alert("File too large. Please use a file under 2 MB.");
+      alert("File too large. Please use a file under 20 MB.");
       return;
     }
-    const content = await file.text();
-    setText(content);
+    try {
+      setExtracting(true);
+      const { extractTextFromFile } = await import("@/lib/extract-text");
+      const { text: extracted, note } = await extractTextFromFile(file);
+      if (!extracted.trim()) {
+        alert(
+          "Couldn't find any readable text in that file." +
+            (note ? `\n\n${note}` : ""),
+        );
+        return;
+      }
+      setText(extracted);
+    } catch (err) {
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Failed to read that file. Please try a different format.",
+      );
+    } finally {
+      setExtracting(false);
+    }
   };
 
   const cycleContrast = () => {
