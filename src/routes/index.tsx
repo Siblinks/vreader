@@ -271,23 +271,17 @@ function Index() {
 
   const speak = () => speakFrom(0);
 
-  // Restart playback from the current word using the latest control values.
-  // Called both reactively (when a value changes while speaking) and
-  // imperatively when a control receives focus, so adjustments always
-  // take effect even if the value hasn't changed yet.
-  const restartFromCurrent = () => {
+  // Live-apply control changes (voice / rate / pitch / volume) while speaking,
+  // continuing from the current word.
+  useEffect(() => {
     if (!isSpeaking) return;
     isRestartingRef.current = true;
     const resumeFrom = spokenOffsetRef.current;
     speakFrom(resumeFrom, { skipHistory: true });
-    window.setTimeout(() => {
+    const t = window.setTimeout(() => {
       isRestartingRef.current = false;
     }, 50);
-  };
-
-  // Live-apply control changes (voice / rate / pitch / volume) while speaking.
-  useEffect(() => {
-    restartFromCurrent();
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate, pitch, volume, voiceURI]);
 
@@ -545,7 +539,7 @@ function Index() {
             <div>
               <Label className="text-sm font-medium">Voice</Label>
               <Select value={voiceURI} onValueChange={setVoiceURI} disabled={autoLang}>
-                <SelectTrigger className="mt-2" onFocus={restartFromCurrent}>
+                <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select a voice" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -577,7 +571,6 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setRate}
-              onFocus={restartFromCurrent}
               format={(v) => `${v.toFixed(1)}×`}
             />
             <SliderRow
@@ -587,7 +580,6 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setPitch}
-              onFocus={restartFromCurrent}
               format={(v) => v.toFixed(1)}
             />
             <SliderRow
@@ -597,7 +589,6 @@ function Index() {
               max={1}
               step={0.05}
               onChange={setVolume}
-              onFocus={restartFromCurrent}
               format={(v) => `${Math.round(v * 100)}%`}
             />
             <SliderRow
@@ -823,7 +814,6 @@ function SliderRow({
   max,
   step,
   onChange,
-  onFocus,
   format,
 }: {
   label: string;
@@ -832,11 +822,10 @@ function SliderRow({
   max: number;
   step: number;
   onChange: (v: number) => void;
-  onFocus?: () => void;
   format: (v: number) => string;
 }) {
   return (
-    <div onFocus={onFocus} onPointerDown={onFocus}>
+    <div>
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">{label}</Label>
         <span className="text-xs tabular-nums text-muted-foreground">{format(value)}</span>
