@@ -3,85 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VReader - Document Reader</title>
-  <link rel="stylesheet" href="/src/styles/main.css" />
+  <meta name="description" content="Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Highlighting, dyslexia mode, presets, and auto language detection." />
+  <title>VoiceReader — Free Text to Speech for Accessibility</title>
+  <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
   <div id="app">
-    <div class="app-container">
-      <!-- Header -->
-      <header class="app-header">
-        <div class="header-content">
-          <h1 class="app-title">VReader</h1>
-          <div class="header-actions">
-            <button id="upload-btn" class="btn btn-primary">
-              <span>📁 Open File</span>
-            </button>
-            <input 
-              type="file" 
-              id="file-input" 
-              style="display: none;" 
-              accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
-            />
-          </div>
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-content">
+        <div class="header-left">
+          <div class="header-icon">🔊</div>
+          <h1 class="app-title">VoiceReader</h1>
         </div>
-      </header>
+        <button id="contrast-btn" class="btn btn-contrast" aria-label="Change contrast" title="Contrast: Normal contrast">
+          <span class="contrast-icon">◐</span>
+          <span class="contrast-label">Normal contrast</span>
+        </button>
+      </div>
+    </header>
 
-      <!-- Main Content -->
-      <main class="app-main">
-        <div class="sidebar">
-          <!-- Page Navigation -->
-          <div class="sidebar-section">
-            <h2>Pages</h2>
-            <div id="pages-list" class="pages-list"></div>
-          </div>
-
-          <!-- OCR Section -->
-          <div class="sidebar-section">
-            <h2>OCR</h2>
-            <button id="ocr-btn" class="btn btn-secondary" disabled>
-              Extract Text
-            </button>
-            <div id="ocr-status" class="ocr-status"></div>
-          </div>
+    <!-- Main Content -->
+    <main class="app-main">
+      <div class="container">
+        <!-- Hero Section -->
+        <div class="hero">
+          <h2 class="hero-title">Listen to any text, instantly</h2>
+          <p class="hero-subtitle">An accessible text-to-speech reader with word highlighting, dyslexia mode, saved presets, and automatic language matching.</p>
         </div>
 
-        <!-- Viewer -->
-        <div class="viewer-container">
-          <div id="viewer" class="viewer">
-            <div class="viewer-placeholder">
-              <p>📄 Upload a document to get started</p>
-              <p class="text-sm">Supports: PDF, DOCX, TXT, PNG, JPG</p>
+        <!-- Main Card -->
+        <div class="card main-card">
+          <!-- Text Area Header -->
+          <div class="textarea-header">
+            <label for="tts-text" class="textarea-label">Your text</label>
+            <div class="textarea-actions">
+              <span id="detected-lang" class="lang-badge" style="display: none;"></span>
+              <button id="upload-file-btn" class="btn btn-sm btn-outline" title="Upload .txt, .pdf, .docx, .pptx, or an image (OCR)">
+                <span>📁</span>
+                <span id="upload-text">Upload file</span>
+              </button>
+              <input type="file" id="file-input" style="display: none;" accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff" />
+            </div>
+          </div>
+
+          <!-- Highlighted Preview or Textarea -->
+          <div id="preview-container" style="display: none;" class="preview-container"></div>
+          <textarea id="tts-text" class="textarea" placeholder="Paste, type, or upload the text you want to hear...">Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.</textarea>
+          <div class="char-count" id="char-count">0 characters</div>
+
+          <!-- Controls Grid -->
+          <div class="controls-grid">
+            <!-- Voice Select -->
+            <div class="control-group">
+              <label for="voice-select" class="label">Voice</label>
+              <select id="voice-select" class="select" disabled>
+                <option value="">Select a voice</option>
+              </select>
+              <p class="help-text" id="auto-lang-hint" style="display: none;">Auto language matching is on — voice picked from detected language.</p>
+            </div>
+
+            <!-- Speed Slider -->
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="speed-slider" class="label">Speed</label>
+                <span id="speed-value" class="slider-value">1.0×</span>
+              </div>
+              <input type="range" id="speed-slider" class="slider" min="0.5" max="2" step="0.1" value="1" />
+            </div>
+
+            <!-- Pitch Slider -->
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="pitch-slider" class="label">Pitch</label>
+                <span id="pitch-value" class="slider-value">1.0</span>
+              </div>
+              <input type="range" id="pitch-slider" class="slider" min="0" max="2" step="0.1" value="1" />
+            </div>
+
+            <!-- Volume Slider -->
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="volume-slider" class="label">Volume</label>
+                <span id="volume-value" class="slider-value">100%</span>
+              </div>
+              <input type="range" id="volume-slider" class="slider" min="0" max="1" step="0.05" value="1" />
+            </div>
+
+            <!-- Font Size Slider -->
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="font-size-slider" class="label">Font size</label>
+                <span id="font-size-value" class="slider-value">16px</span>
+              </div>
+              <input type="range" id="font-size-slider" class="slider" min="12" max="36" step="1" value="16" />
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="toggles-row">
+            <label class="toggle-label">
+              <span class="toggle-icon">👁️</span>
+              <span>Word highlighting</span>
+              <input type="checkbox" id="highlight-toggle" class="toggle-input" checked />
+              <span class="toggle-switch"></span>
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-icon">✨</span>
+              <span>Dyslexia mode</span>
+              <input type="checkbox" id="dyslexia-toggle" class="toggle-input" />
+              <span class="toggle-switch"></span>
+            </label>
+            <label class="toggle-label">
+              <span class="toggle-icon">🌍</span>
+              <span>Auto language match</span>
+              <input type="checkbox" id="auto-lang-toggle" class="toggle-input" checked />
+              <span class="toggle-switch"></span>
+            </label>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="controls-row">
+            <button id="play-btn" class="btn btn-lg btn-primary" disabled>
+              <span>▶️</span>
+              <span id="play-text">Play</span>
+            </button>
+            <button id="pause-btn" class="btn btn-lg btn-secondary" disabled>
+              <span>⏸️</span>
+              <span id="pause-text">Pause</span>
+            </button>
+            <button id="stop-btn" class="btn btn-lg btn-outline" disabled>
+              <span>⏹️</span>
+              <span>Stop</span>
+            </button>
+            <div class="status-indicator">
+              <span id="status-dot" class="status-dot"></span>
+              <span id="status-text" class="status-text">Idle</span>
             </div>
           </div>
         </div>
 
-        <!-- Toolbar -->
-        <div class="toolbar">
-          <button id="zoom-in-btn" class="btn btn-sm" title="Zoom In">
-            🔍+
-          </button>
-          <span id="zoom-level" class="zoom-level">100%</span>
-          <button id="zoom-out-btn" class="btn btn-sm" title="Zoom Out">
-            🔍-
-          </button>
-          <div class="toolbar-spacer"></div>
-          <span id="page-info" class="page-info">No document</span>
-          <div class="toolbar-spacer"></div>
-          <button id="prev-btn" class="btn btn-sm" disabled>← Prev</button>
-          <button id="next-btn" class="btn btn-sm" disabled>Next →</button>
+        <!-- Presets Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Reading presets</h3>
+              <p class="card-subtitle">Save your current voice, speed, pitch, and accessibility settings.</p>
+            </div>
+            <button id="dyslexia-preset-btn" class="btn btn-sm btn-outline">
+              <span>✨</span>
+              <span>Tune for dyslexia</span>
+            </button>
+          </div>
+
+          <div class="preset-input-row">
+            <input type="text" id="preset-name" class="input" placeholder="Preset name (e.g. Calm narration)" />
+            <button id="save-preset-btn" class="btn btn-sm btn-primary">
+              <span>💾</span>
+              <span>Save current</span>
+            </button>
+          </div>
+
+          <div id="presets-list" class="items-list"></div>
+          <p id="no-presets" class="empty-message">No presets saved yet.</p>
         </div>
-      </main>
 
-      <!-- Loading Indicator -->
-      <div id="loading" class="loading-indicator" style="display: none;">
-        <div class="spinner"></div>
-        <p id="loading-text">Loading document...</p>
+        <!-- History Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="flex items-center gap-2">
+              <span class="history-icon">📋</span>
+              <div>
+                <h3 class="card-title">Reading history</h3>
+                <p class="card-subtitle" id="history-count">Your last 0 read items (saved locally).</p>
+              </div>
+            </div>
+            <button id="clear-history-btn" class="btn btn-sm btn-ghost" style="display: none;">
+              <span>🗑️</span>
+              <span>Clear all</span>
+            </button>
+          </div>
+
+          <div id="history-list" class="items-list"></div>
+          <p id="no-history" class="empty-message">Nothing here yet — press Play to add to your history.</p>
+        </div>
+
+        <!-- Features Section -->
+        <section class="features-grid">
+          <div class="feature-card">
+            <h4 class="feature-title">Word-by-word highlighting</h4>
+            <p class="feature-body">Follow along as each word is spoken — great for reading comprehension.</p>
+          </div>
+          <div class="feature-card">
+            <h4 class="feature-title">Dyslexia-friendly mode</h4>
+            <p class="feature-body">Warm background, larger text, loose spacing, and a calmer reading speed.</p>
+          </div>
+          <div class="feature-card">
+            <h4 class="feature-title">Smart language matching</h4>
+            <p class="feature-body">Detects the text's language and picks a matching voice automatically.</p>
+          </div>
+        </section>
       </div>
+    </main>
 
-      <!-- Toast Notifications -->
-      <div id="toast-container" class="toast-container"></div>
-    </div>
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Powered by the Web Speech API · Works in Chrome, Edge, Safari, and modern Android browsers</p>
+    </footer>
   </div>
 
   <script type="module" src="/src/main.js"></script>
