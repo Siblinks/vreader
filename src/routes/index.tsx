@@ -123,6 +123,7 @@ function Index() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [fontSize, setFontSize] = useState(16);
   const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
+  const [extracting, setExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
   // Track the last spoken character offset so we can restart from there
