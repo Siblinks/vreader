@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VReader - Document Reader</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="app-container">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <h1 class="app-title">VReader</h1>
+          <div class="header-actions">
+            <button id="upload-btn" class="btn btn-primary">
+              <span>📁 Open File</span>
+            </button>
+            <input 
+              type="file" 
+              id="file-input" 
+              style="display: none;" 
+              accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
+            />
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="app-main">
+        <div class="sidebar">
+          <!-- Page Navigation -->
+          <div class="sidebar-section">
+            <h2>Pages</h2>
+            <div id="pages-list" class="pages-list"></div>
+          </div>
+
+          <!-- OCR Section -->
+          <div class="sidebar-section">
+            <h2>OCR</h2>
+            <button id="ocr-btn" class="btn btn-secondary" disabled>
+              Extract Text
+            </button>
+            <div id="ocr-status" class="ocr-status"></div>
+          </div>
+        </div>
+
+        <!-- Viewer -->
+        <div class="viewer-container">
+          <div id="viewer" class="viewer">
+            <div class="viewer-placeholder">
+              <p>📄 Upload a document to get started</p>
+              <p class="text-sm">Supports: PDF, DOCX, TXT, PNG, JPG</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <button id="zoom-in-btn" class="btn btn-sm" title="Zoom In">
+            🔍+
+          </button>
+          <span id="zoom-level" class="zoom-level">100%</span>
+          <button id="zoom-out-btn" class="btn btn-sm" title="Zoom Out">
+            🔍-
+          </button>
+          <div class="toolbar-spacer"></div>
+          <span id="page-info" class="page-info">No document</span>
+          <div class="toolbar-spacer"></div>
+          <button id="prev-btn" class="btn btn-sm" disabled>← Prev</button>
+          <button id="next-btn" class="btn btn-sm" disabled>Next →</button>
+        </div>
+      </main>
+
+      <!-- Loading Indicator -->
+      <div id="loading" class="loading-indicator" style="display: none;">
+        <div class="spinner"></div>
+        <p id="loading-text">Loading document...</p>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
