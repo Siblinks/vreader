@@ -539,7 +539,7 @@ function Index() {
             <div>
               <Label className="text-sm font-medium">Voice</Label>
               <Select value={voiceURI} onValueChange={setVoiceURI} disabled={autoLang}>
-                <SelectTrigger className="mt-2" onFocus={restartFromCurrent}>
+                <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select a voice" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -571,7 +571,7 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setRate}
-              onFocus={restartFromCurrent}
+              format={(v) => `${Math.round(v * 100)}%`}
               format={(v) => `${v.toFixed(1)}×`}
             />
             <SliderRow
@@ -581,7 +581,7 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setPitch}
-              onFocus={restartFromCurrent}
+              format={(v) => `${v.toFixed(1)}×`}
               format={(v) => v.toFixed(1)}
             />
             <SliderRow
@@ -591,7 +591,7 @@ function Index() {
               max={1}
               step={0.05}
               onChange={setVolume}
-              onFocus={restartFromCurrent}
+              format={(v) => v.toFixed(1)}
               format={(v) => `${Math.round(v * 100)}%`}
             />
             <SliderRow
