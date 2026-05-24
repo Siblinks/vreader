@@ -285,6 +285,17 @@ function Index() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate, pitch, volume, voiceURI]);
+  // Focus-triggered live restart: resume from the current word using the
+  // latest control values. Used by onFocus on Voice/Speed/Pitch/Volume.
+  const restartFromCurrent = () => {
+    if (!isSpeaking) return;
+    isRestartingRef.current = true;
+    speakFrom(spokenOffsetRef.current, { skipHistory: true });
+    window.setTimeout(() => {
+      isRestartingRef.current = false;
+    }, 50);
+  };
+
 
 
   const addHistory = (t: string) => {
