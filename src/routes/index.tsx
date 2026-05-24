@@ -271,23 +271,17 @@ function Index() {
 
   const speak = () => speakFrom(0);
 
-  // Restart playback from the current word using the latest control values.
-  // Called both reactively (when a value changes while speaking) and
-  // imperatively when a control receives focus, so adjustments always
-  // take effect even if the value hasn't changed yet.
-  const restartFromCurrent = () => {
+  // Live-apply control changes (voice / rate / pitch / volume) while speaking,
+  // continuing from the current word.
+  useEffect(() => {
     if (!isSpeaking) return;
     isRestartingRef.current = true;
     const resumeFrom = spokenOffsetRef.current;
     speakFrom(resumeFrom, { skipHistory: true });
-    window.setTimeout(() => {
+    const t = window.setTimeout(() => {
       isRestartingRef.current = false;
     }, 50);
-  };
-
-  // Live-apply control changes (voice / rate / pitch / volume) while speaking.
-  useEffect(() => {
-    restartFromCurrent();
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate, pitch, volume, voiceURI]);
 
