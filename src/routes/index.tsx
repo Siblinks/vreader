@@ -132,6 +132,9 @@ function Index() {
   const baseOffsetRef = useRef(0);
   const fullTextRef = useRef("");
   const isRestartingRef = useRef(false);
+  const startTimeRef = useRef(0);
+  const pausedAtTimeRef = useRef(0);
+  const pausedAtOffsetRef = useRef(0);
 
   // Load persisted presets + settings + history
   useEffect(() => {
@@ -235,9 +238,13 @@ function Index() {
     baseOffsetRef.current = startOffset;
     fullTextRef.current = text;
     spokenOffsetRef.current = startOffset;
+    startTimeRef.current = Date.now();
+    pausedAtTimeRef.current = 0;
+    pausedAtOffsetRef.current = 0;
     u.onstart = () => {
       setIsSpeaking(true);
       setIsPaused(false);
+      startTimeRef.current = Date.now();
     };
     u.onend = () => {
       if (isRestartingRef.current) return;
@@ -272,12 +279,28 @@ function Index() {
 
   const speak = () => speakFrom(0);
 
-  // Live-apply control changes (voice / rate / pitch / volume) while speaking,
-  // continuing from the current word.
+  // Calculate current playback position based on elapsed time
+  const getCurrentPlaybackOffset = (): number => {
+    if (isPaused && pausedAtOffsetRef.current > 0) {
+      return pausedAtOffsetRef.current;
+    }
+    
+    // Estimate position based on elapsed time and current rate
+    const elapsedMs = Date.now() - startTimeRef.current;
+    // Estimate ~30 chars/second base rate; multiply by current rate
+    const estimatedCharProgress = (elapsedMs / 1000) * 30 * rate;
+    const estimatedOffset = baseOffsetRef.current + estimatedCharProgress;
+    
+    // Use the most recent boundary event position if it's ahead
+    const boundaryOffset = spokenOffsetRef.current;
+    return Math.max(estimatedOffset, boundaryOffset);
+  };
+
+  // Live-apply control changes (voice / rate / pitch / volume) while speaking.
   useEffect(() => {
     if (!isSpeaking) return;
     isRestartingRef.current = true;
-    const resumeFrom = spokenOffsetRef.current;
+    const resumeFrom = getCurrentPlaybackOffset();
     speakFrom(resumeFrom, { skipHistory: true });
     const t = window.setTimeout(() => {
       isRestartingRef.current = false;
@@ -285,17 +308,18 @@ function Index() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rate, pitch, volume, voiceURI]);
-  // Focus-triggered live restart: resume from the current word using the
+
+  // Focus-triggered live restart: resume from the current position using the
   // latest control values. Used by onFocus on Voice/Speed/Pitch/Volume.
   const restartFromCurrent = () => {
     if (!isSpeaking) return;
     isRestartingRef.current = true;
-    speakFrom(spokenOffsetRef.current, { skipHistory: true });
+    const resumeFrom = getCurrentPlaybackOffset();
+    speakFrom(resumeFrom, { skipHistory: true });
     window.setTimeout(() => {
       isRestartingRef.current = false;
     }, 50);
   };
-
 
 
   const addHistory = (t: string) => {
@@ -378,9 +402,12 @@ function Index() {
     if (isPaused) {
       window.speechSynthesis.resume();
       setIsPaused(false);
+      startTimeRef.current = Date.now() - (pausedAtTimeRef.current - startTimeRef.current);
     } else {
       window.speechSynthesis.pause();
       setIsPaused(true);
+      pausedAtTimeRef.current = Date.now();
+      pausedAtOffsetRef.current = getCurrentPlaybackOffset();
     }
   };
 
@@ -389,6 +416,9 @@ function Index() {
     setIsSpeaking(false);
     setIsPaused(false);
     setHighlightRange(null);
+    startTimeRef.current = 0;
+    pausedAtTimeRef.current = 0;
+    pausedAtOffsetRef.current = 0;
   };
 
   // Presets
@@ -510,7 +540,7 @@ function Index() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*"
+                accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,text/*,application/pdf,application/vnd.openxmlformats-o[...]"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
