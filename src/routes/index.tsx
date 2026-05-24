@@ -571,7 +571,6 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setRate}
-              format={(v) => `${Math.round(v * 100)}%`}
               format={(v) => `${v.toFixed(1)}×`}
             />
             <SliderRow
@@ -581,7 +580,6 @@ function Index() {
               max={2}
               step={0.1}
               onChange={setPitch}
-              format={(v) => `${v.toFixed(1)}×`}
               format={(v) => v.toFixed(1)}
             />
             <SliderRow
@@ -591,7 +589,6 @@ function Index() {
               max={1}
               step={0.05}
               onChange={setVolume}
-              format={(v) => v.toFixed(1)}
               format={(v) => `${Math.round(v * 100)}%`}
             />
             <SliderRow
