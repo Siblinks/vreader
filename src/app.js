@@ -355,15 +355,6 @@ export class VoiceReaderApp {
     this.updateUI();
   }
 
-  restartFromCurrent() {
-    if (!this.state.isSpeaking) return;
-    this.isRestarting = true;
-    const offset = this.state.currentOffset;
-    this.speakFrom(offset);
-    setTimeout(() => {
-      this.isRestarting = false;
-    }, 50);
-  }
 
   updateHighlight(start, length) {
     if (!this.state.highlight) return;
