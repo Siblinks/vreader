@@ -1,217 +1,250 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Highlighting, dyslexia mode, presets, and auto language detection." />
-  <title>VoiceReader — Free Text to Speech for Accessibility</title>
-  <link rel="stylesheet" href="/src/styles.css" />
-</head>
-<body>
-  <div id="app">
-    <!-- Header -->
-    <header class="app-header">
-      <div class="header-content">
-        <div class="header-left">
-          <div class="header-icon">🔊</div>
-          <h1 class="app-title">VoiceReader</h1>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Highlighting, dyslexia mode, presets, and auto language detection."
+    />
+    <title>VoiceReader — Free Text to Speech for Accessibility</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="header-left">
+            <div class="header-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </div>
+            <span class="app-title">VoiceReader</span>
+          </div>
+          <button
+            id="contrast-btn"
+            class="btn btn-outline btn-sm"
+            aria-label="Change contrast"
+            title="Contrast: Normal contrast"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 18a6 6 0 0 0 0-12v12z"></path>
+            </svg>
+            <span class="contrast-label">Normal contrast</span>
+          </button>
         </div>
-        <button id="contrast-btn" class="btn btn-contrast" aria-label="Change contrast" title="Contrast: Normal contrast">
-          <span class="contrast-icon">◐</span>
-          <span class="contrast-label">Normal contrast</span>
-        </button>
-      </div>
-    </header>
+      </header>
 
-    <!-- Main Content -->
-    <main class="app-main">
-      <div class="container">
-        <!-- Hero Section -->
-        <div class="hero">
-          <h2 class="hero-title">Listen to any text, instantly</h2>
-          <p class="hero-subtitle">An accessible text-to-speech reader with word highlighting, dyslexia mode, saved presets, and automatic language matching.</p>
-        </div>
+      <!-- Main -->
+      <main class="app-main">
+        <div class="container">
+          <!-- Hero -->
+          <div class="hero">
+            <h1 class="hero-title">Listen to any text, instantly</h1>
+            <p class="hero-subtitle">
+              An accessible text-to-speech reader with word highlighting, dyslexia mode,
+              saved presets, and automatic language matching.
+            </p>
+          </div>
 
-        <!-- Main Card -->
-        <div class="card main-card">
-          <!-- Text Area Header -->
-          <div class="textarea-header">
-            <label for="tts-text" class="textarea-label">Your text</label>
-            <div class="textarea-actions">
-              <span id="detected-lang" class="lang-badge" style="display: none;"></span>
-              <button id="upload-file-btn" class="btn btn-sm btn-outline" title="Upload .txt, .pdf, .docx, .pptx, or an image (OCR)">
-                <span>📁</span>
-                <span id="upload-text">Upload file</span>
+          <!-- Main Card -->
+          <section class="card main-card">
+            <div class="textarea-header">
+              <label for="tts-text" class="textarea-label">Your text</label>
+              <div class="textarea-actions">
+                <span id="detected-lang" class="lang-badge" hidden></span>
+                <button id="upload-file-btn" class="btn btn-outline btn-sm" title="Upload .txt, .pdf, .docx, .pptx, or an image (OCR)">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span id="upload-text">Upload file</span>
+                </button>
+                <input
+                  type="file"
+                  id="file-input"
+                  hidden
+                  accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff"
+                />
+              </div>
+            </div>
+
+            <div id="preview-container" class="preview-container" hidden></div>
+            <textarea
+              id="tts-text"
+              class="textarea"
+              placeholder="Paste, type, or upload the text you want to hear..."
+            >Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.</textarea>
+            <div class="char-count" id="char-count">0 characters</div>
+
+            <!-- Controls Grid -->
+            <div class="controls-grid">
+              <div class="control-group">
+                <label for="voice-select" class="label">Voice</label>
+                <select id="voice-select" class="select" disabled>
+                  <option value="">Select a voice</option>
+                </select>
+                <p class="help-text" id="auto-lang-hint" hidden>
+                  Auto language matching is on — voice picked from detected language.
+                </p>
+              </div>
+
+              <div class="control-group">
+                <div class="slider-header">
+                  <label for="speed-slider" class="label">Speed</label>
+                  <span id="speed-value" class="slider-value">1.0×</span>
+                </div>
+                <input type="range" id="speed-slider" class="slider" min="0.5" max="2" step="0.1" value="1" />
+              </div>
+
+              <div class="control-group">
+                <div class="slider-header">
+                  <label for="pitch-slider" class="label">Pitch</label>
+                  <span id="pitch-value" class="slider-value">1.0</span>
+                </div>
+                <input type="range" id="pitch-slider" class="slider" min="0" max="2" step="0.1" value="1" />
+              </div>
+
+              <div class="control-group">
+                <div class="slider-header">
+                  <label for="volume-slider" class="label">Volume</label>
+                  <span id="volume-value" class="slider-value">100%</span>
+                </div>
+                <input type="range" id="volume-slider" class="slider" min="0" max="1" step="0.05" value="1" />
+              </div>
+
+              <div class="control-group">
+                <div class="slider-header">
+                  <label for="font-size-slider" class="label">Font size</label>
+                  <span id="font-size-value" class="slider-value">16px</span>
+                </div>
+                <input type="range" id="font-size-slider" class="slider" min="12" max="36" step="1" value="16" />
+              </div>
+            </div>
+
+            <!-- Toggles -->
+            <div class="toggles-row">
+              <label class="toggle-label">
+                <span class="toggle-content">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  <span>Word highlighting</span>
+                </span>
+                <input type="checkbox" id="highlight-toggle" class="toggle-input" checked />
+                <span class="toggle-switch" aria-hidden="true"></span>
+              </label>
+              <label class="toggle-label">
+                <span class="toggle-content">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"></path><path d="M15 16v-2"></path><path d="M8 9h2"></path><path d="M20 9h2"></path><path d="M17.8 11.8 19 13"></path><path d="M15 9h0"></path><path d="M17.8 6.2 19 5"></path><path d="m3 21 9-9"></path><path d="M12.2 6.2 11 5"></path></svg>
+                  <span>Dyslexia mode</span>
+                </span>
+                <input type="checkbox" id="dyslexia-toggle" class="toggle-input" />
+                <span class="toggle-switch" aria-hidden="true"></span>
+              </label>
+              <label class="toggle-label">
+                <span class="toggle-content">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                  <span>Auto language match</span>
+                </span>
+                <input type="checkbox" id="auto-lang-toggle" class="toggle-input" checked />
+                <span class="toggle-switch" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <!-- Playback -->
+            <div class="controls-row">
+              <button id="play-btn" class="btn btn-primary btn-lg" disabled>
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <span id="play-text">Play</span>
               </button>
-              <input type="file" id="file-input" style="display: none;" accept=".txt,.md,.csv,.json,.html,.htm,.xml,.log,.srt,.vtt,.rtf,.pdf,.docx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff" />
-            </div>
-          </div>
-
-          <!-- Highlighted Preview or Textarea -->
-          <div id="preview-container" style="display: none;" class="preview-container"></div>
-          <textarea id="tts-text" class="textarea" placeholder="Paste, type, or upload the text you want to hear...">Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.</textarea>
-          <div class="char-count" id="char-count">0 characters</div>
-
-          <!-- Controls Grid -->
-          <div class="controls-grid">
-            <!-- Voice Select -->
-            <div class="control-group">
-              <label for="voice-select" class="label">Voice</label>
-              <select id="voice-select" class="select" disabled>
-                <option value="">Select a voice</option>
-              </select>
-              <p class="help-text" id="auto-lang-hint" style="display: none;">Auto language matching is on — voice picked from detected language.</p>
-            </div>
-
-            <!-- Speed Slider -->
-            <div class="control-group">
-              <div class="slider-header">
-                <label for="speed-slider" class="label">Speed</label>
-                <span id="speed-value" class="slider-value">1.0×</span>
+              <button id="pause-btn" class="btn btn-secondary btn-lg" disabled>
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                <span id="pause-text">Pause</span>
+              </button>
+              <button id="stop-btn" class="btn btn-outline btn-lg" disabled>
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14"></rect></svg>
+                <span>Stop</span>
+              </button>
+              <div class="status-indicator">
+                <span id="status-dot" class="status-dot"></span>
+                <span id="status-text" class="status-text">Idle</span>
               </div>
-              <input type="range" id="speed-slider" class="slider" min="0.5" max="2" step="0.1" value="1" />
             </div>
+          </section>
 
-            <!-- Pitch Slider -->
-            <div class="control-group">
-              <div class="slider-header">
-                <label for="pitch-slider" class="label">Pitch</label>
-                <span id="pitch-value" class="slider-value">1.0</span>
-              </div>
-              <input type="range" id="pitch-slider" class="slider" min="0" max="2" step="0.1" value="1" />
-            </div>
-
-            <!-- Volume Slider -->
-            <div class="control-group">
-              <div class="slider-header">
-                <label for="volume-slider" class="label">Volume</label>
-                <span id="volume-value" class="slider-value">100%</span>
-              </div>
-              <input type="range" id="volume-slider" class="slider" min="0" max="1" step="0.05" value="1" />
-            </div>
-
-            <!-- Font Size Slider -->
-            <div class="control-group">
-              <div class="slider-header">
-                <label for="font-size-slider" class="label">Font size</label>
-                <span id="font-size-value" class="slider-value">16px</span>
-              </div>
-              <input type="range" id="font-size-slider" class="slider" min="12" max="36" step="1" value="16" />
-            </div>
-          </div>
-
-          <!-- Toggles -->
-          <div class="toggles-row">
-            <label class="toggle-label">
-              <span class="toggle-icon">👁️</span>
-              <span>Word highlighting</span>
-              <input type="checkbox" id="highlight-toggle" class="toggle-input" checked />
-              <span class="toggle-switch"></span>
-            </label>
-            <label class="toggle-label">
-              <span class="toggle-icon">✨</span>
-              <span>Dyslexia mode</span>
-              <input type="checkbox" id="dyslexia-toggle" class="toggle-input" />
-              <span class="toggle-switch"></span>
-            </label>
-            <label class="toggle-label">
-              <span class="toggle-icon">🌍</span>
-              <span>Auto language match</span>
-              <input type="checkbox" id="auto-lang-toggle" class="toggle-input" checked />
-              <span class="toggle-switch"></span>
-            </label>
-          </div>
-
-          <!-- Playback Controls -->
-          <div class="controls-row">
-            <button id="play-btn" class="btn btn-lg btn-primary" disabled>
-              <span>▶️</span>
-              <span id="play-text">Play</span>
-            </button>
-            <button id="pause-btn" class="btn btn-lg btn-secondary" disabled>
-              <span>⏸️</span>
-              <span id="pause-text">Pause</span>
-            </button>
-            <button id="stop-btn" class="btn btn-lg btn-outline" disabled>
-              <span>⏹️</span>
-              <span>Stop</span>
-            </button>
-            <div class="status-indicator">
-              <span id="status-dot" class="status-dot"></span>
-              <span id="status-text" class="status-text">Idle</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Presets Card -->
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Reading presets</h3>
-              <p class="card-subtitle">Save your current voice, speed, pitch, and accessibility settings.</p>
-            </div>
-            <button id="dyslexia-preset-btn" class="btn btn-sm btn-outline">
-              <span>✨</span>
-              <span>Tune for dyslexia</span>
-            </button>
-          </div>
-
-          <div class="preset-input-row">
-            <input type="text" id="preset-name" class="input" placeholder="Preset name (e.g. Calm narration)" />
-            <button id="save-preset-btn" class="btn btn-sm btn-primary">
-              <span>💾</span>
-              <span>Save current</span>
-            </button>
-          </div>
-
-          <div id="presets-list" class="items-list"></div>
-          <p id="no-presets" class="empty-message">No presets saved yet.</p>
-        </div>
-
-        <!-- History Card -->
-        <div class="card">
-          <div class="card-header">
-            <div class="flex items-center gap-2">
-              <span class="history-icon">📋</span>
+          <!-- Presets -->
+          <section class="card">
+            <div class="card-header">
               <div>
-                <h3 class="card-title">Reading history</h3>
-                <p class="card-subtitle" id="history-count">Your last 0 read items (saved locally).</p>
+                <h2 class="card-title">Reading presets</h2>
+                <p class="card-subtitle">Save your current voice, speed, pitch, and accessibility settings.</p>
               </div>
+              <button id="dyslexia-preset-btn" class="btn btn-outline btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 9-9"></path><path d="M15 4V2"></path><path d="M15 16v-2"></path><path d="M8 9h2"></path><path d="M20 9h2"></path></svg>
+                <span>Tune for dyslexia</span>
+              </button>
             </div>
-            <button id="clear-history-btn" class="btn btn-sm btn-ghost" style="display: none;">
-              <span>🗑️</span>
-              <span>Clear all</span>
-            </button>
-          </div>
 
-          <div id="history-list" class="items-list"></div>
-          <p id="no-history" class="empty-message">Nothing here yet — press Play to add to your history.</p>
+            <div class="preset-input-row">
+              <input type="text" id="preset-name" class="input" placeholder="Preset name (e.g. Calm narration)" />
+              <button id="save-preset-btn" class="btn btn-primary btn-sm">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                <span>Save current</span>
+              </button>
+            </div>
+
+            <ul id="presets-list" class="items-list" hidden></ul>
+            <p id="no-presets" class="empty-message">No presets saved yet.</p>
+          </section>
+
+          <!-- History -->
+          <section class="card">
+            <div class="card-header">
+              <div class="header-with-icon">
+                <svg class="icon icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.74 9.74 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+                <div>
+                  <h2 class="card-title">Reading history</h2>
+                  <p class="card-subtitle" id="history-count">Your last 0 read items (saved locally).</p>
+                </div>
+              </div>
+              <button id="clear-history-btn" class="btn btn-ghost btn-sm" hidden>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                <span>Clear all</span>
+              </button>
+            </div>
+
+            <ul id="history-list" class="items-list" hidden></ul>
+            <p id="no-history" class="empty-message">Nothing here yet — press Play to add to your history.</p>
+          </section>
+
+          <!-- Features -->
+          <section class="features-grid">
+            <div class="feature-card">
+              <h3 class="feature-title">Word-by-word highlighting</h3>
+              <p class="feature-body">Follow along as each word is spoken — great for reading comprehension.</p>
+            </div>
+            <div class="feature-card">
+              <h3 class="feature-title">Dyslexia-friendly mode</h3>
+              <p class="feature-body">Warm background, larger text, loose spacing, and a calmer reading speed.</p>
+            </div>
+            <div class="feature-card">
+              <h3 class="feature-title">Smart language matching</h3>
+              <p class="feature-body">Detects the text's language and picks a matching voice automatically.</p>
+            </div>
+          </section>
         </div>
+      </main>
 
-        <!-- Features Section -->
-        <section class="features-grid">
-          <div class="feature-card">
-            <h4 class="feature-title">Word-by-word highlighting</h4>
-            <p class="feature-body">Follow along as each word is spoken — great for reading comprehension.</p>
-          </div>
-          <div class="feature-card">
-            <h4 class="feature-title">Dyslexia-friendly mode</h4>
-            <p class="feature-body">Warm background, larger text, loose spacing, and a calmer reading speed.</p>
-          </div>
-          <div class="feature-card">
-            <h4 class="feature-title">Smart language matching</h4>
-            <p class="feature-body">Detects the text's language and picks a matching voice automatically.</p>
-          </div>
-        </section>
-      </div>
-    </main>
+      <footer class="app-footer">
+        <p>Powered by the Web Speech API · Works in Chrome, Edge, Safari, and modern Android browsers</p>
+      </footer>
+    </div>
 
-    <!-- Footer -->
-    <footer class="app-footer">
-      <p>Powered by the Web Speech API · Works in Chrome, Edge, Safari, and modern Android browsers</p>
-    </footer>
-  </div>
-
-  <script type="module" src="/src/main.js"></script>
-</body>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

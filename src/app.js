@@ -94,6 +94,38 @@ export class VoiceReaderApp {
 
     // Contrast
     document.getElementById('contrast-btn').addEventListener('click', () => this.cycleContrast());
+
+    // Focus-triggered live restart (mirrors React onFocus behavior):
+    // when the user focuses Voice/Speed/Pitch/Volume controls while
+    // speaking, restart playback from the current word using the
+    // latest control values.
+    const focusRestart = () => this.restartFromCurrent();
+    ['voice-select', 'speed-slider', 'pitch-slider', 'volume-slider'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('focus', focusRestart);
+    });
+  }
+
+  // Mirrors React getCurrentPlaybackOffset: estimate elapsed-time
+  // progress and take the max of that and the last boundary event.
+  getCurrentPlaybackOffset() {
+    if (this.state.isPaused && this.pausedAtOffset > 0) {
+      return this.pausedAtOffset;
+    }
+    if (!this.startTime) return this.state.currentOffset;
+    const elapsedMs = Date.now() - this.startTime;
+    const estimated = (elapsedMs / 1000) * 30 * this.state.rate;
+    return Math.max(this.state.currentOffset, estimated);
+  }
+
+  restartFromCurrent() {
+    if (!this.state.isSpeaking) return;
+    this.isRestarting = true;
+    const resumeFrom = this.getCurrentPlaybackOffset();
+    this.speakFrom(resumeFrom);
+    setTimeout(() => {
+      this.isRestarting = false;
+    }, 50);
   }
 
   handleTextChange(e) {
@@ -323,15 +355,6 @@ export class VoiceReaderApp {
     this.updateUI();
   }
 
-  restartFromCurrent() {
-    if (!this.state.isSpeaking) return;
-    this.isRestarting = true;
-    const offset = this.state.currentOffset;
-    this.speakFrom(offset);
-    setTimeout(() => {
-      this.isRestarting = false;
-    }, 50);
-  }
 
   updateHighlight(start, length) {
     if (!this.state.highlight) return;
