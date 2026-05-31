@@ -115,7 +115,17 @@ export class VoiceReaderApp {
     if (!this.startTime) return this.state.currentOffset;
     const elapsedMs = Date.now() - this.startTime;
     const estimated = (elapsedMs / 1000) * 30 * this.state.rate;
-    return Math.max(this.state.currentOffset, this.state.currentOffset - this.state.currentOffset + estimated);
+    return Math.max(this.state.currentOffset, estimated);
+  }
+
+  restartFromCurrent() {
+    if (!this.state.isSpeaking) return;
+    this.isRestarting = true;
+    const resumeFrom = this.getCurrentPlaybackOffset();
+    this.speakFrom(resumeFrom);
+    setTimeout(() => {
+      this.isRestarting = false;
+    }, 50);
   }
 
   handleTextChange(e) {
