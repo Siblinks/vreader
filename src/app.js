@@ -679,6 +679,4 @@ export class VoiceReaderApp {
   }
 }
 
-// Make app globally accessible for inline handlers
-window.app = new VoiceReaderApp();
-window.app.init();
+// Instance is created and exposed on window from src/main.js
