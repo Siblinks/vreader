@@ -272,6 +272,16 @@ export class VoiceReaderApp {
     const slice = text.slice(Math.max(0, Math.min(startOffset, text.length)));
     if (!slice.trim()) return;
 
+    // Detach handlers from any in-flight utterance so its async
+    // onend/onerror (fired by the cancel below) cannot clobber the
+    // state of the new utterance we are about to start.
+    if (this.utterance) {
+      this.utterance.onstart = null;
+      this.utterance.onend = null;
+      this.utterance.onerror = null;
+      this.utterance.onboundary = null;
+    }
+
     window.speechSynthesis.cancel();
 
     this.utterance = new SpeechSynthesisUtterance(slice);
