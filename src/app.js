@@ -357,6 +357,15 @@ export class VoiceReaderApp {
   }
 
   stop() {
+    // Detach handlers first so the cancel below doesn't fire onend
+    // and spuriously add the text to history as if it finished.
+    if (this.utterance) {
+      this.utterance.onstart = null;
+      this.utterance.onend = null;
+      this.utterance.onerror = null;
+      this.utterance.onboundary = null;
+      this.utterance = null;
+    }
     window.speechSynthesis.cancel();
     this.state.isSpeaking = false;
     this.state.isPaused = false;
