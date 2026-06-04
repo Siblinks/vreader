@@ -1,20 +1,75 @@
 export class VoiceManager {
   constructor() {
     this.voices = [];
+    this.onVoicesUpdated = null;
+    this._pollTimer = null;
   }
 
-  async init() {
+  _readVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    return window.speechSynthesis.getVoices() || [];
+  }
+
+  init() {
+    // Synchronous-first: many browsers (Safari, Firefox) already have
+    // voices populated by the time we get here.
+    const initial = this._readVoices();
+    if (initial.length > 0) {
+      this.voices = initial;
+    }
+
+    // Always keep a persistent listener so the cached list stays fresh
+    // when the OS loads more voices later (language packs, network voices).
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener('voiceschanged', () => {
+        const next = this._readVoices();
+        if (next.length) {
+          this.voices = next;
+          if (this.onVoicesUpdated) this.onVoicesUpdated();
+        }
+      });
+    }
+
+    if (this.voices.length > 0) return Promise.resolve();
+
+    // Race three signals to avoid hanging on browsers that never fire
+    // `voiceschanged` or that populate voices silently.
     return new Promise((resolve) => {
-      const loadVoices = () => {
-        this.voices = window.speechSynthesis.getVoices();
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearInterval(this._pollTimer);
+        clearTimeout(timeoutId);
+        if (this.onVoicesUpdated && this.voices.length) this.onVoicesUpdated();
         resolve();
       };
 
-      if (this.voices.length > 0) {
-        loadVoices();
-      } else {
-        window.speechSynthesis.onvoiceschanged = loadVoices;
+      this._pollTimer = setInterval(() => {
+        const next = this._readVoices();
+        if (next.length) {
+          this.voices = next;
+          finish();
+        }
+      }, 100);
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.addEventListener(
+          'voiceschanged',
+          () => {
+            const next = this._readVoices();
+            if (next.length) {
+              this.voices = next;
+              finish();
+            }
+          },
+          { once: true }
+        );
       }
+
+      // Last-resort: resolve after 2s even if no voices are available,
+      // so app init doesn't hang.
+      const timeoutId = setTimeout(finish, 2000);
     });
   }
 

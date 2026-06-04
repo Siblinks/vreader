@@ -46,6 +46,7 @@ export class VoiceReaderApp {
 
     // Setup voice manager
     await this.voiceManager.init();
+    this.voiceManager.onVoicesUpdated = () => this.updateVoiceSelect();
     this.updateVoiceSelect();
 
     // Setup UI
@@ -262,25 +263,13 @@ export class VoiceReaderApp {
     }
   }
 
-  async play() {
+  play() {
     if (!this.state.fullText.trim()) return;
     if (!('speechSynthesis' in window)) {
       alert('Speech synthesis is not supported in this browser.');
       return;
     }
-    // Voices may load asynchronously (esp. Chrome/Android). Wait once if empty.
-    if (this.voiceManager.getVoices().length === 0) {
-      await new Promise((resolve) => {
-        const t = setTimeout(resolve, 1000);
-        window.speechSynthesis.addEventListener(
-          'voiceschanged',
-          () => { clearTimeout(t); resolve(); },
-          { once: true }
-        );
-      });
-      this.updateVoiceSelect();
-    }
-    // Flip UI immediately so Pause/Stop become enabled without waiting on onstart.
+    // Flip UI immediately so Pause/Stop enable without waiting on onstart.
     this.state.isSpeaking = true;
     this.state.isPaused = false;
     this.updateUI();
