@@ -46,6 +46,7 @@ export class VoiceReaderApp {
 
     // Setup voice manager
     await this.voiceManager.init();
+    this.voiceManager.onVoicesUpdated = () => this.updateVoiceSelect();
     this.updateVoiceSelect();
 
     // Setup UI
