@@ -51,7 +51,7 @@ export class TextProcessor {
     }
 
     if (name.endsWith('.pdf') || type === 'application/pdf') {
-      const { default: pdfjs } = await import('pdfjs-dist');
+      const pdfjs = await import('pdfjs-dist');
       pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
