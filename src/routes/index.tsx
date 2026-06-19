@@ -1,140 +1,97 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Pause, Square, Volume2, Save, Trash2, Eye, Wand2, Upload, History, Contrast } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Slider } from "@/components/ui/slider";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-
-export const Route = createFileRoute("/")({
-  component: Index,
-  head: () => ({
-    meta: [
-      { title: "VoiceReader — Free Text to Speech for Accessibility" },
-      {
-        name: "description",
-        content:
-          "Free, browser-based text-to-speech for readers with dyslexia or visual impairments. Highlighting, dyslexia mode, presets, and auto language detection.",
-      },
-    ],
-  }),
-});
-
-const SAMPLE =
-  "Welcome to VoiceReader. Paste or type any text here, choose a voice, then press Play. Adjust the speed and pitch sliders to find what feels most comfortable to listen to.";
-
-const PRESETS_KEY = "voicereader.presets.v1";
-const SETTINGS_KEY = "voicereader.settings.v1";
-const HISTORY_KEY = "voicereader.history.v1";
-
-type HistoryItem = {
-  id: string;
-  preview: string;
-  text: string;
-  at: number;
-  chars: number;
-  lang: string | null;
-};
-
-type Preset = {
-  id: string;
-  name: string;
-  rate: number;
-  pitch: number;
-  volume: number;
-  voiceURI: string;
-  dyslexia: boolean;
-  highlight: boolean;
-  autoLang: boolean;
-};
-
-// Tiny heuristic language detector for the most common scripts/words.
-// Returns a BCP-47 language tag prefix (e.g. "en", "es", "fr").
-function detectLang(text: string): string | null {
-  const t = text.trim();
-  if (!t) return null;
-  // Script-based detection first
-  if (/[\u3040-\u30ff]/.test(t)) return "ja";
-  if (/[\uac00-\ud7af]/.test(t)) return "ko";
-  if (/[\u4e00-\u9fff]/.test(t)) return "zh";
-  if (/[\u0600-\u06ff]/.test(t)) return "ar";
-  if (/[\u0400-\u04ff]/.test(t)) return "ru";
-  if (/[\u0590-\u05ff]/.test(t)) return "he";
-  if (/[\u0900-\u097f]/.test(t)) return "hi";
-  if (/[\u0e00-\u0e7f]/.test(t)) return "th";
-
-  const sample = " " + t.toLowerCase().slice(0, 600) + " ";
-  const score: Record<string, number> = {};
-  const bump = (lang: string, words: string[]) => {
-    let s = 0;
-    for (const w of words) {
-      const re = new RegExp(`\\s${w}\\s`, "g");
-      const m = sample.match(re);
-      if (m) s += m.length;
-    }
-    score[lang] = s;
-  };
-  bump("en", ["the", "and", "is", "of", "to", "in", "that", "it", "you", "for"]);
-  bump("es", ["el", "la", "los", "las", "y", "de", "que", "es", "en", "un", "una", "por"]);
-  bump("fr", ["le", "la", "les", "et", "de", "que", "est", "un", "une", "pour", "dans"]);
-  bump("de", ["der", "die", "das", "und", "ist", "ein", "eine", "nicht", "mit", "von", "den"]);
-  bump("it", ["il", "la", "che", "di", "e", "un", "una", "per", "con", "non", "sono"]);
-  bump("pt", ["o", "a", "os", "as", "que", "de", "e", "um", "uma", "para", "com", "não"]);
-  bump("nl", ["de", "het", "een", "en", "is", "van", "dat", "niet", "met", "voor"]);
-
-  let best: string | null = null;
-  let bestScore = 1;
-  for (const [k, v] of Object.entries(score)) {
-    if (v > bestScore) {
-      bestScore = v;
-      best = k;
-    }
+{
+  "name": "tanstack_start_ts",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@cloudflare/vite-plugin": "^1.25.5",
+    "@hookform/resolvers": "^5.2.2",
+    "@radix-ui/react-accordion": "^1.2.12",
+    "@radix-ui/react-alert-dialog": "^1.1.15",
+    "@radix-ui/react-aspect-ratio": "^1.1.8",
+    "@radix-ui/react-avatar": "^1.1.11",
+    "@radix-ui/react-checkbox": "^1.3.3",
+    "@radix-ui/react-collapsible": "^1.1.12",
+    "@radix-ui/react-context-menu": "^2.2.16",
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-dropdown-menu": "^2.1.16",
+    "@radix-ui/react-hover-card": "^1.1.15",
+    "@radix-ui/react-label": "^2.1.8",
+    "@radix-ui/react-menubar": "^1.1.16",
+    "@radix-ui/react-navigation-menu": "^1.2.14",
+    "@radix-ui/react-popover": "^1.1.15",
+    "@radix-ui/react-progress": "^1.1.8",
+    "@radix-ui/react-radio-group": "^1.3.8",
+    "@radix-ui/react-scroll-area": "^1.2.10",
+    "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-separator": "^1.1.8",
+    "@radix-ui/react-slider": "^1.3.6",
+    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-switch": "^1.2.6",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-toggle": "^1.1.10",
+    "@radix-ui/react-toggle-group": "^1.1.11",
+    "@radix-ui/react-tooltip": "^1.2.8",
+    "@tailwindcss/vite": "^4.2.1",
+    "@tanstack/react-query": "^5.83.0",
+    "@tanstack/react-router": "^1.168.25",
+    "@tanstack/react-start": "^1.167.50",
+    "@tanstack/router-plugin": "^1.167.28",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^4.1.0",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.4.2",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.575.0",
+    "mammoth": "^1.12.0",
+    "nitro": "3.0.260603-beta",
+    "pdfjs-dist": "^5.7.284",
+    "react": "^19.2.0",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19.2.0",
+    "react-hook-form": "^7.71.2",
+    "react-resizable-panels": "^4.6.5",
+    "recharts": "^2.15.4",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.5.0",
+    "tailwindcss": "^4.2.1",
+    "tesseract.js": "^7.0.0",
+    "tw-animate-css": "^1.3.4",
+    "vaul": "^1.1.2",
+    "vite-tsconfig-paths": "^6.0.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.32.0",
+    "@lovable.dev/vite-tanstack-config": "2.3.2",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "eslint": "^9.32.0",
+    "eslint-config-prettier": "^10.1.1",
+    "eslint-plugin-prettier": "^5.2.6",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^15.15.0",
+    "prettier": "^3.7.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.56.1",
+    "vite": "^7.3.1"
   }
-  return best;
 }
 
-function Index() {
-  const [text, setText] = useState(SAMPLE);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [voiceURI, setVoiceURI] = useState<string>("");
-  const [rate, setRate] = useState(1);
-  const [pitch, setPitch] = useState(1);
-  const [volume, setVolume] = useState(1);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [supported, setSupported] = useState(true);
-  const [highlight, setHighlight] = useState(true);
-  const [dyslexia, setDyslexia] = useState(false);
-  const [autoLang, setAutoLang] = useState(true);
-  const [detectedLang, setDetectedLang] = useState<string | null>(null);
-  const [highlightRange, setHighlightRange] = useState<{ start: number; end: number } | null>(null);
-  const [presets, setPresets] = useState<Preset[]>([]);
-  const [presetName, setPresetName] = useState("");
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [fontSize, setFontSize] = useState(16);
-  const [contrast, setContrast] = useState<"normal" | "high" | "inverted">("normal");
-  const [extracting, setExtracting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
-  // Track the last spoken character offset so we can restart from there
-  // when the user adjusts voice / rate / pitch / volume while speaking.
-  const spokenOffsetRef = useRef(0);
-  const baseOffsetRef = useRef(0);
-  const fullTextRef = useRef("");
-  const isRestartingRef = useRef(false);
-  const startTimeRef = useRef(0);
-  const pausedAtTimeRef = useRef(0);
-  const pausedAtOffsetRef = useRef(0);
+      const pausedAtOffsetRef = useRef(0);
 
   // Load persisted presets + settings + history
   useEffect(() => {
